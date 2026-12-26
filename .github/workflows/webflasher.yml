@@ -85,8 +85,9 @@ jobs:
               if not folder.exists():
                   raise SystemExit("Missing build artifact: " + str(folder))
               files = []
+              bootloader_address = 0x1000 if target in ("esp32dev", "esp32dev_cc1101") else 0x0
               for name, address in (
-                  ("bootloader.bin", 0x1000),
+                  ("bootloader.bin", bootloader_address),
                   ("partitions.bin", 0x8000),
                   ("boot_app0.bin", 0xe000),
                   ("firmware.bin", 0x10000),
