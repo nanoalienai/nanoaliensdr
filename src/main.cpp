@@ -79,6 +79,7 @@ static void sendJson(int code, JsonDocument& d) {
   String body; serializeJson(d,body); server.send(code,"application/json",body);
 }
 static void handleStatus() {
+  txRuntimeGuard.update();
   JsonDocument d;
   d["product"]="NEXUS SDR";
   d["firmware"]="0.7.0";
