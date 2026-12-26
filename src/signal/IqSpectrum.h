@@ -8,7 +8,7 @@ namespace nexus {
 class IqSpectrum {
  public:
   static constexpr uint16_t N=256;
-  static constexpr uint8_t Bins=N/2;
+  static constexpr uint16_t Bins=N;
   static constexpr uint8_t History=48;
   bool begin(uint16_t port=9000) { port_=port; return udp_.begin(port_); }
   void poll() {
@@ -28,7 +28,7 @@ class IqSpectrum {
     }
     fft(re,im);
     for(uint16_t i=0;i<Bins;++i) {
-      const uint16_t src=(i+Bins/2)%Bins;
+      const uint16_t src=(i+N/2)%N;
       const float mag=sqrtf(re[src]*re[src]+im[src]*im[src])/N;
       const float db=20.0f*log10f(mag+1.0e-6f);
       spectrum_[i]=constrain((db+90.0f)*2.0f,0.0f,100.0f);
