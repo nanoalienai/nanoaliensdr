@@ -6,7 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 required = [
     'platformio.ini', 'src/main.cpp', 'src/radio/Nrf24Tx.h',
     'src/security/TxPolicy.h', 'src/security/TxRuntimeGuard.h',
-    'src/security/TxProfileConfig.h', 'data/index.html',
+    'src/security/TxProfileConfig.h', 'src/radio/Cc1101Adapter.h',
+    'src/observe/LocalRadioScan.h', 'src/signal/IqSpectrum.h', 'data/index.html',
+    'tools/rtl_sdr_udp.py',
 ]
 missing = [p for p in required if not (ROOT / p).is_file()]
 if missing:
@@ -22,7 +24,7 @@ for header in re.findall(r'#include \"([^\"]+)\"', main):
     if header.startswith(('radio/', 'security/')) and not (ROOT / 'src' / header).is_file():
         raise SystemExit(f'Unresolved project include: {header}')
 
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum']:
     if route not in main:
         raise SystemExit(f'Missing firmware route: {route}')
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
@@ -41,4 +43,7 @@ if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve(estimate,N
     raise SystemExit('TX runtime guard is not connected to the configured hard ceiling')
 if 'power_profile' not in main or 'power_profile' not in ui:
     raise SystemExit('Dashboard and API power profile contract is inconsistent')
+for token in ['NimBLEDevice::init', 'iqSpectrum.begin', 'cc1101.begin']:
+    if token not in main:
+        raise SystemExit(f'Missing integration hook: {token}')
 print('NEXUS static integration checks passed.')
