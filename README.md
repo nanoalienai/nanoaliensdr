@@ -1,22 +1,23 @@
 # NEXUS SDR
 
-NEXUS is a modular ESP32 radio observatory and controlled packet-test platform. This is an engineering build, not a certified or hardware-validated SDR.
+NEXUS is a modular ESP32 radio observatory and controlled packet-test platform. This repository is an engineering build; it is not a certified, calibrated, or hardware-validated wideband SDR.
 
-## Targets
-- Classic ESP32 (esp32dev)
-- ESP32-S3 (esp32s3)
-- ESP32-C3 (esp32c3)
+## Current firmware capabilities
 
-## Implemented in this build
-- Device-hosted Wi-Fi AP and HTTP dashboard served from LittleFS.
-- nRF24L01+ detection and bounded packet TX using RF24, channel 76, 250 kbps, minimum PA, auto-ack and 1–32 byte payloads.
-- Separate attempted-transmission and peer-acknowledgement telemetry.
-- Rolling 60-second estimated-airtime budget and 250 ms minimum interval.
-- Capability reporting that does not advertise CC1101 or RTL-SDR as transmitters.
-- GitHub Actions build matrix.
+- Classic ESP32, ESP32-S3, and ESP32-C3 PlatformIO targets.
+- Device-hosted Wi-Fi access point and LittleFS-hosted mobile dashboard.
+- nRF24L01+ radio detection.
+- nRF24 fixed-payload receive path using the shared test pipe address `NXST1`.
+- 126-channel nRF24 RPD activity scan. RPD is a binary threshold indication, not calibrated RSSI, spectral power, or IQ.
+- Controlled nRF24 packet transmission at channel 76 (2476 MHz), 250 kbps, minimum PA, auto-ack, and 1–32 byte payloads.
+- Separate TX attempts, peer ACKs, failures, and RX packet counters.
+- Rolling 60-second estimated-airtime budget (1%) and 250 ms minimum interval.
+- JSON status, scan, and packet-transmit endpoints.
 
-## Build
-Install PlatformIO Core:
+## Targets and build
+
+Install PlatformIO Core, then:
+
 ```sh
 pio run -e esp32dev
 pio run -e esp32s3
@@ -25,23 +26,36 @@ pio run -e esp32dev -t upload
 pio run -e esp32dev -t uploadfs
 pio device monitor -b 115200
 ```
-Upload LittleFS after firmware upload to install the dashboard.
 
-## Hardware
-Default nRF24 CE/CSN values are placeholders (GPIO 4/5); SPI uses Arduino board defaults. Check the exact carrier-board schematic, avoid flash/PSRAM/strapping pins, and change pin definitions before wiring. Use a stable 3.3 V supply and suitable decoupling.
+Upload the LittleFS image after firmware upload. GitHub Actions builds all three targets and builds the filesystem image.
 
 ## Connect
-AP: NEXUS-SDR, development password: nexus-change-me. Change it in src/main.cpp before deployment. Join the AP and open http://192.168.4.1. Do not expose the API to untrusted networks.
 
-## Radio matrix
-| Radio | RX | TX | Status |
+The development access point is `NEXUS-SDR` with password `nexus-change-me`. Change the password in `src/main.cpp` before deployment. Join the AP and open `http://192.168.4.1`. The device currently exposes an unauthenticated local HTTP API; do not bridge it to untrusted networks.
+
+## Hardware and pin configuration
+
+Default nRF24 CE/CSN values are placeholders (GPIO 4/5); SPI uses the board's Arduino defaults. These pins are not guaranteed to suit every ESP32 carrier board. Inspect the exact board schematic, avoid flash/PSRAM/strapping pins, and change `NEXUS_NRF_CE` / `NEXUS_NRF_CSN` before wiring. Use a stable 3.3 V supply and local decoupling at the radio module. Do not power an nRF24 PA/LNA module from an inadequately rated 3.3 V regulator.
+
+The ESP32 target environment selects the processor family, but it does not automatically discover a board's pin routing. Ordinary antennas cannot identify themselves. Smart accessories need an identification interface to be auto-detected.
+
+## API
+
+- `GET /api/status` — firmware, radio capabilities, TX/RX counters, last packet, and airtime accounting.
+- `GET /api/scan/nrf24` — 126 binary RPD channel samples.
+- `POST /api/tx/packet` — bounded packet test. JSON body: `{"payload":"NEXUS_TEST","frequency_mhz":2476,"power_dbm":-18,"duty_percent":1}`.
+
+The TX profile is intentionally fixed to channel 76 (2476 MHz), minimum PA, 250 kbps, and up to 32 bytes. Software airtime accounting is an estimate, not a calibrated RF measurement or regulatory certification. Test only with devices you own or are authorized to operate, and verify local frequency, power, antenna, and equipment requirements.
+
+## Radio support matrix
+
+| Radio | RX / observe | TX | State |
 |---|---|---|---|
-| nRF24L01+ | Not implemented here | Bounded packet TX | Requires compile and bench test |
-| CC1101 | Not implemented here | Not enabled | Awaiting validated library/hardware integration |
-| RTL-SDR | External host only | No | Receive-only |
-| ESP32 Wi-Fi/BLE | Native stack | Not implemented here | Planned |
+| nRF24L01+ | Fixed-pipe packet RX; binary RPD channel scan | Bounded packet test | Implemented in source; compile/bench validation required |
+| CC1101 | Not implemented | Not enabled | Pending validated driver integration |
+| RTL-SDR | External host integration only | No | Receive-only hardware |
+| ESP32 Wi-Fi / BLE | Not implemented in this firmware | Not implemented | Future module |
 
-The nRF24 test profile is fixed to channel 76 (2476 MHz), 250 kbps, minimum PA, auto-ack and 1–32 byte payloads. Runtime accounting limits estimated airtime to 1% per rolling 60 seconds and enforces a 250 ms minimum interval. These software limits are not calibrated RF measurements or regulatory certification. Test only with devices you own or are authorized to operate, and verify local frequency, power, antenna and equipment requirements.
+## Validation status
 
-## Validation
-PlatformIO source and CI are published. Firmware compilation and physical radio testing must pass before deployment. GPIO maps are board-dependent. CC1101 and wideband SDR/IQ capture are not complete in this release.
+The source has not yet passed a successful build matrix in this development session. The previous CI run failed because `src/security/TxProfileConfig.h` was missing; that header and related integration fixes have now been committed. A subsequent successful CI run and physical bench test are still required before calling this a completed release. No claim is made that wideband IQ capture, calibrated spectrum analysis, Wi-Fi/BLE scanning, or CC1101 support is complete.
