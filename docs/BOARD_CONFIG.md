@@ -35,3 +35,9 @@ The YOUR_*_GPIO values above are placeholders, not literal C++ constants. Remove
 ## Module detection limits
 
 The firmware checks whether the nRF24 responds on SPI. That detects a functioning radio IC, not the antenna type, RF front-end quality, module authenticity, or exact board wiring. Passive antennas do not identify themselves. Smart modules require a defined identification bus/protocol before automatic identification is possible.
+
+## CC1101 optional transceiver
+
+The CC1101 adapter is disabled by default. Enabling it requires three compile-time pins for the exact carrier board; the firmware intentionally refuses to guess them. Define `NEXUS_ENABLE_CC1101=1`, `NEXUS_CC1101_CS`, `NEXUS_CC1101_GDO0`, and `NEXUS_CC1101_GDO2`. The CI-only `esp32dev_cc1101` environment uses GPIO 17/27/26 as a compile profile; confirm these are free on your specific ESP32-WROOM carrier before using that mapping on hardware.
+
+The current CC1101 profile is 433.92 MHz, RadioLib default 2-FSK packet configuration, up to 32 bytes, and a fixed 0 dBm output setting for bounded packet tests. Receive and transmit peers must use matching modulation, bitrate, deviation, and sync word. No direct-mode carrier or arbitrary waveform mode is exposed.
