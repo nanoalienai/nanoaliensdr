@@ -4,7 +4,7 @@ Modular bidirectional RF observatory and controlled packet-test platform.
 
 ## Release candidate source
 
-The project source archive is attached to the ChatGPT conversation as `nexus_sdr_github_release_candidate.zip`. Extract it to obtain the PlatformIO project.
+The firmware, radio driver, dashboard, PlatformIO configuration, and transmission design notes are committed in this repository. A downloadable release-candidate ZIP is also available in this conversation.
 
 ## Current scope
 
