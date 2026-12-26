@@ -106,6 +106,7 @@ static void handleStatus() {
   d["cc1101"]["last_rx"]=cc1101LastRx;
 #else
   d["cc1101"]["detected"]=false;
+  d["cc1101"]["tx_capable"]=false;
 #endif
   d["rtl_sdr"]["tx_capable"]=false;
   d["tx"]["enabled"]=txPolicy.enabled() && nrfReady;
