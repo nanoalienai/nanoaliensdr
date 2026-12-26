@@ -104,6 +104,7 @@ static void handleStatus() {
   d["cc1101"]["tx_capable"]=cc1101Ready;
   d["cc1101"]["tx_count"]=cc1101TxCount;
   d["cc1101"]["last_rx"]=cc1101LastRx;
+  d["cc1101"]["last_rssi_dbm"]=cc1101.rssi();
 #else
   d["cc1101"]["detected"]=false;
   d["cc1101"]["tx_capable"]=false;
