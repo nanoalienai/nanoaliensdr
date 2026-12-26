@@ -18,7 +18,7 @@ def main():
     p.add_argument("device", help="NEXUS AP address, normally 192.168.4.1")
     p.add_argument("--port", type=int, default=9000)
     p.add_argument("--center-frequency-hz", type=int, default=0)
-    p.add_argument("--sample-rate-hz", type=int, default=1024000)
+    p.add_argument("--sample-rate-hz", type=int, default=250000)
     args = p.parse_args()
     config = json.dumps({
         "center_frequency_hz": args.center_frequency_hz,
