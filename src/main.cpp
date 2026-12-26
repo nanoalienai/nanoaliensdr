@@ -57,6 +57,9 @@ static uint64_t iqCenterFrequencyHz=0;
 static uint32_t iqSampleRate=1024000;
 static bool nrfReady=false;
 static uint32_t txCount=0, txAcknowledged=0, txFailures=0, rxCount=0;
+#if NEXUS_ENABLE_CC1101
+static uint32_t cc1101TxCount=0;
+#endif
 static String lastTx="No transmission attempted";
 static String lastRx="No packet received";
 
@@ -85,6 +88,8 @@ static void handleStatus() {
   #if NEXUS_ENABLE_CC1101
   d["cc1101"]["detected"]=cc1101Ready;
   d["cc1101"]["rx_count"]=cc1101RxCount;
+  d["cc1101"]["tx_capable"]=cc1101Ready;
+  d["cc1101"]["tx_count"]=cc1101TxCount;
   d["cc1101"]["last_rx"]=cc1101LastRx;
 #else
   d["cc1101"]["detected"]=false;
@@ -208,6 +213,31 @@ static void handleIqConfig() {
   sendJson(200,out);
 }
 
+
+#if NEXUS_ENABLE_CC1101
+static void handleCc1101Transmit() {
+  JsonDocument out;
+  if(!cc1101Ready) { out["ok"]=false; out["error"]="CC1101 not detected or not enabled"; sendJson(503,out); return; }
+  if(!server.hasArg("plain")) { out["ok"]=false; out["error"]="Missing JSON body"; sendJson(400,out); return; }
+  JsonDocument in;
+  if(deserializeJson(in,server.arg("plain"))) { out["ok"]=false; out["error"]="Invalid JSON"; sendJson(400,out); return; }
+  const char* payload=in["payload"] | "";
+  const size_t len=strlen(payload);
+  if(len==0 || len>32) { out["ok"]=false; out["error"]="Payload must be 1..32 bytes"; sendJson(422,out); return; }
+  const uint32_t estimatedUs=static_cast<uint32_t>(((len+8)*8*1000000ULL/4800)*2);
+  String why;
+  if(!txRuntimeGuard.reserve(estimatedUs,NEXUS_TX_MAX_DUTY_PERCENT,why)) {
+    out["ok"]=false; out["error"]=why; sendJson(429,out); return;
+  }
+  const bool ok=cc1101.transmitTestPacket(reinterpret_cast<const uint8_t*>(payload),len);
+  if(ok) ++cc1101TxCount;
+  out["ok"]=ok; out["transmission_attempted"]=true;
+  out["frequency_mhz"]=433.92; out["power_dbm"]=0;
+  out["message"]=ok?"CC1101 test packet sent":"CC1101 transmit error";
+  sendJson(ok?200:500,out);
+}
+#endif
+
 static void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not found");}
 
 void setup(){
@@ -233,6 +263,9 @@ void setup(){
   server.on("/api/iq/config",HTTP_POST,handleIqConfig);
   server.on("/api/scan/nrf24",HTTP_GET,handleScan);
   server.on("/api/tx/packet",HTTP_POST,handleTransmit);
+#if NEXUS_ENABLE_CC1101
+  server.on("/api/tx/cc1101/packet",HTTP_POST,handleCc1101Transmit);
+#endif
   server.onNotFound(handleNotFound);
   iqSpectrum.begin(9000);
   NimBLEDevice::init("NEXUS-SDR");
