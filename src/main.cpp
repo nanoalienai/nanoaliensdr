@@ -84,10 +84,17 @@ static void handleTransmit() {
   if(deserializeJson(in,server.arg("plain"))){out["ok"]=false;out["error"]="Invalid JSON";sendJson(400,out);return;}
   const char* payload=in["payload"] | "";
   const size_t len=strlen(payload);
+  const float requestedFrequency=in["frequency_mhz"] | 2476.0f;
+  const int requestedPower=in["power_dbm"] | -18;
+  const int requestedDuty=in["duty_percent"] | 1;
+  if(requestedPower!=-18 || requestedDuty!=1) {
+    ++txFailures; lastTx="Power and duty are fixed by the provisioned test profile";
+    out["ok"]=false; out["error"]=lastTx; sendJson(403,out); return;
+  }
   TxRequest req;
-  req.frequencyMHz=in["frequency_mhz"] | 2476.0f;
-  req.powerDbm=in["power_dbm"] | -18;
-  req.dutyPercent=in["duty_percent"] | 1;
+  req.frequencyMHz=requestedFrequency;
+  req.powerDbm=-18;
+  req.dutyPercent=1;
   req.payloadBytes=static_cast<uint16_t>(len);
   req.packetMode=true;
   String reason;
