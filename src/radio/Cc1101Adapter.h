@@ -3,6 +3,7 @@
 #include <RadioLib.h>
 
 namespace nexus {
+static volatile bool cc1101PacketReadyFlag=false;
 class Cc1101Adapter {
  public:
   Cc1101Adapter(uint8_t cs,uint8_t gdo0,uint8_t gdo2)
@@ -25,8 +26,8 @@ class Cc1101Adapter {
   }
   bool receive(uint8_t* data,size_t capacity,size_t& length) {
     length=0;
-    if(!ready_ || !data || capacity==0 || !packetReady_) return false;
-    packetReady_=false;
+    if(!ready_ || !data || capacity==0 || !cc1101PacketReadyFlag) return false;
+    cc1101PacketReadyFlag=false;
     const size_t packetLength=radio_.getPacketLength();
     if(packetLength==0 || packetLength>capacity) {
       radio_.startReceive();
@@ -45,8 +46,6 @@ class Cc1101Adapter {
   CC1101 radio_;
   bool ready_=false;
   float lastRssi_=-127.0f;
-  static volatile bool packetReady_;
-  static void onPacket() { packetReady_=true; }
+  static void onPacket() { cc1101PacketReadyFlag=true; }
 };
-inline volatile bool Cc1101Adapter::packetReady_=false;
 }
