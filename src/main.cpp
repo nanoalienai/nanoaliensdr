@@ -103,7 +103,7 @@ static void handleTransmit() {
   }
   const uint32_t estimate=static_cast<uint32_t>(((8+40+9+len*8+16)*1000000ULL/250000)*2);
   String guardReason;
-  if(!txRuntimeGuard.reserve(estimate,guardReason)){
+  if(!txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT,guardReason)){
     ++txFailures;lastTx=guardReason;out["ok"]=false;out["error"]=guardReason;sendJson(429,out);return;
   }
   TxResult result=nrf24.send(reinterpret_cast<const uint8_t*>(payload),len,req,txPolicy);
