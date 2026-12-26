@@ -4,12 +4,14 @@ namespace nexus {
 class TxRuntimeGuard {
  public:
   static constexpr uint8_t Capacity=128;
-  bool reserve(uint32_t airtimeUs,String& why) {
+  bool reserve(uint32_t airtimeUs,uint8_t maxDutyPercent,String& why) {
     const uint32_t now=millis();
     prune(now);
+    if(maxDutyPercent==0 || maxDutyPercent>1) { why="Configured duty budget exceeds the 1% hard ceiling"; return false; }
     if(hasLast_ && uint32_t(now-last_)<250) { why="250 ms transmit interval"; return false; }
     if(count_==Capacity) { why="Airtime ledger full"; return false; }
-    if(used_+airtimeUs>600000ULL) { why="1% rolling 60-second airtime budget exhausted"; return false; }
+    const uint64_t budgetUs=60000000ULL*maxDutyPercent/100ULL;
+    if(used_+airtimeUs>budgetUs) { why="Rolling 60-second airtime budget exhausted"; return false; }
     entries_[tail_]={now,airtimeUs};
     tail_=(tail_+1)%Capacity;
     ++count_; used_+=airtimeUs; last_=now; hasLast_=true; why="reserved"; return true;
