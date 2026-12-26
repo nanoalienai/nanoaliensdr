@@ -32,8 +32,9 @@ static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
 static bool nrfReady=false;
-static uint32_t txCount=0, txAcknowledged=0, txFailures=0;
+static uint32_t txCount=0, txAcknowledged=0, txFailures=0, rxCount=0;
 static String lastTx="No transmission attempted";
+static String lastRx="No packet received";
 
 static void sendJson(int code, JsonDocument& d) {
   String body; serializeJson(d,body); server.send(code,"application/json",body);
@@ -41,10 +42,12 @@ static void sendJson(int code, JsonDocument& d) {
 static void handleStatus() {
   JsonDocument d;
   d["product"]="NEXUS SDR";
-  d["firmware"]="0.5.0";
+  d["firmware"]="0.6.0";
   d["mode"]="bidirectional-radio-lab";
   d["nrf24"]["detected"]=nrfReady;
   d["nrf24"]["tx_capable"]=nrfReady;
+  d["nrf24"]["rx_capable"]=nrfReady;
+  d["nrf24"]["scan_capable"]=nrfReady;
   d["cc1101"]["detected"]=false;
   d["cc1101"]["tx_capable"]=false;
   d["rtl_sdr"]["tx_capable"]=false;
@@ -57,7 +60,21 @@ static void handleStatus() {
   d["tx"]["last"]=lastTx;
   d["tx"]["airtime_reserved_us"]=txRuntimeGuard.used();
   d["tx"]["reservations_in_window"]=txRuntimeGuard.count();
+  d["rx"]["count"]=rxCount;
+  d["rx"]["last"]=lastRx;
   sendJson(200,d);
+}
+static void handleScan() {
+  JsonDocument out;
+  if(!nrfReady){out["ok"]=false;out["error"]="nRF24 radio not detected";sendJson(503,out);return;}
+  uint8_t activity[126]{};
+  if(!nrf24.scanActivity(activity,126)){out["ok"]=false;out["error"]="Scan unavailable";sendJson(500,out);return;}
+  out["ok"]=true;
+  out["method"]="nRF24 RPD binary energy-detect sample";
+  out["note"]="RPD is a 1-bit activity indication, not calibrated RSSI or IQ.";
+  JsonArray channels=out["channels"].to<JsonArray>();
+  for(uint8_t ch=0;ch<126;++ch){JsonObject item=channels.add<JsonObject>();item["channel"]=ch;item["frequency_mhz"]=2400+ch;item["activity"]=activity[ch];}
+  sendJson(200,out);
 }
 static void handleTransmit() {
   JsonDocument out;
@@ -106,10 +123,22 @@ void setup(){
   WiFi.softAP(NEXUS_AP_SSID,NEXUS_AP_PASSWORD);
   server.serveStatic("/",LittleFS,"/index.html");
   server.on("/api/status",HTTP_GET,handleStatus);
+  server.on("/api/scan/nrf24",HTTP_GET,handleScan);
   server.on("/api/tx/packet",HTTP_POST,handleTransmit);
   server.onNotFound(handleNotFound);
   server.begin();
   Serial.printf("NEXUS SDR ready. LittleFS: %s. Join %s and open http://192.168.4.1\n",fsReady?"mounted":"unavailable",NEXUS_AP_SSID);
-  Serial.printf("nRF24 detected: %s. TX profile fixed to channel 76, minimum PA, %u%% estimated airtime budget.\n",nrfReady?"yes":"no",NEXUS_TX_MAX_DUTY_PERCENT);
+  Serial.printf("nRF24 detected: %s. Fixed test profile: channel 76, minimum PA, %u%% estimated airtime budget.\n",nrfReady?"yes":"no",NEXUS_TX_MAX_DUTY_PERCENT);
 }
-void loop(){server.handleClient();}
+void loop(){
+  server.handleClient();
+  if(nrfReady){
+    uint8_t packet[32]{}; size_t length=0;
+    if(nrf24.pollReceive(packet,sizeof(packet),length)){
+      ++rxCount;
+      String value;
+      for(size_t i=0;i<length && packet[i]!=0;++i)value+=static_cast<char>(packet[i]);
+      lastRx=value.length()?value:"Received 32-byte packet (binary/empty payload)";
+    }
+  }
+}
