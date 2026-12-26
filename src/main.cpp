@@ -43,7 +43,11 @@
   #endif
   #ifndef NEXUS_SPI_SCK
     #define NEXUS_SPI_SCK 4
+  #endif
+  #ifndef NEXUS_SPI_MISO
     #define NEXUS_SPI_MISO 5
+  #endif
+  #ifndef NEXUS_SPI_MOSI
     #define NEXUS_SPI_MOSI 6
   #endif
 #else
