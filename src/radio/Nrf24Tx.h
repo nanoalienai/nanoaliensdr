@@ -19,7 +19,9 @@ class Nrf24Tx {
     radio_.setPALevel(RF24_PA_MIN);
     radio_.setChannel(76);
     radio_.setPayloadSize(32);
-    radio_.stopListening();
+    static const uint8_t address[6]="NXST1";
+    radio_.openReadingPipe(1,address);
+    radio_.startListening();
     return true;
   }
   TxResult send(const uint8_t* data,size_t len,const TxRequest& request,const TxPolicy& policy) {
@@ -34,6 +36,7 @@ class Nrf24Tx {
     radio_.stopListening();
     radio_.openWritingPipe(address);
     radio_.setChannel(76);
+    radio_.setDataRate(RF24_250KBPS);
     radio_.setPALevel(RF24_PA_MIN);
     out.attempted=true;
     out.acknowledged=radio_.write(data,static_cast<uint8_t>(len));
@@ -41,6 +44,30 @@ class Nrf24Tx {
     out.message=out.acknowledged?"Peer acknowledged packet":"Packet attempted; no peer ACK";
     radio_.startListening();
     return out;
+  }
+  bool pollReceive(uint8_t* buffer,size_t capacity,size_t& length) {
+    length=0;
+    if(!ready_ || !radio_.available()) return false;
+    if(capacity<32) return false;
+    radio_.read(buffer,32);
+    length=32;
+    return true;
+  }
+  bool scanActivity(uint8_t* activity,size_t count) {
+    if(!ready_ || activity==nullptr || count<126) return false;
+    radio_.stopListening();
+    radio_.setDataRate(RF24_1MBPS);
+    for(uint8_t ch=0;ch<126;++ch) {
+      radio_.setChannel(ch);
+      radio_.startListening();
+      delayMicroseconds(150);
+      activity[ch]=radio_.testRPD()?1:0;
+      radio_.stopListening();
+    }
+    radio_.setChannel(76);
+    radio_.setDataRate(RF24_250KBPS);
+    radio_.startListening();
+    return true;
   }
  private:
   RF24 radio_;
