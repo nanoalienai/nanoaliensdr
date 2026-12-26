@@ -19,14 +19,8 @@
 #ifndef NEXUS_ENABLE_CC1101
 #define NEXUS_ENABLE_CC1101 0
 #endif
-#ifndef NEXUS_CC1101_CS
-#define NEXUS_CC1101_CS 15
-#endif
-#ifndef NEXUS_CC1101_GDO0
-#define NEXUS_CC1101_GDO0 2
-#endif
-#ifndef NEXUS_CC1101_GDO2
-#define NEXUS_CC1101_GDO2 16
+#if NEXUS_ENABLE_CC1101 && (!defined(NEXUS_CC1101_CS) || !defined(NEXUS_CC1101_GDO0) || !defined(NEXUS_CC1101_GDO2))
+#error "CC1101 enabled: define CS, GDO0, and GDO2 pins for this exact board"
 #endif
 #ifndef NEXUS_AP_SSID
 #define NEXUS_AP_SSID "NEXUS-SDR"
