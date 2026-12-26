@@ -7,23 +7,23 @@ required = [
     'platformio.ini', 'src/main.cpp', 'src/radio/Nrf24Tx.h',
     'src/security/TxPolicy.h', 'src/security/TxRuntimeGuard.h',
     'src/security/TxProfileConfig.h', 'src/radio/Cc1101Adapter.h',
-    'src/observe/LocalRadioScan.h', 'data/index.html',
+    'src/observe/LocalRadioScan.h', 'src/signal/IqSpectrum.h', 'data/index.html',
 ]
 missing = [p for p in required if not (ROOT / p).is_file()]
 if missing:
-    print('Missing required files:', ', '.join(missing))
-    sys.exit(1)
+    raise SystemExit('Missing required files: ' + ', '.join(missing))
 
 main = (ROOT / 'src/main.cpp').read_text()
 driver = (ROOT / 'src/radio/Nrf24Tx.h').read_text()
 ui = (ROOT / 'data/index.html').read_text()
+dsp = (ROOT / 'src/signal/IqSpectrum.h').read_text()
 config = (ROOT / 'platformio.ini').read_text()
 
 for header in re.findall(r'#include "([^"]+)"', main):
-    if header.startswith(('radio/', 'security/', 'observe/')) and not (ROOT / 'src' / header).is_file():
+    if header.startswith(('radio/', 'security/', 'observe/', 'signal/')) and not (ROOT / 'src' / header).is_file():
         raise SystemExit(f'Unresolved project include: {header}')
 
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/tx/cc1101/packet']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/tx/cc1101/packet', '/api/iq/spectrum']:
     if route not in main:
         raise SystemExit(f'Missing firmware route: {route}')
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
@@ -35,7 +35,7 @@ for env in ['esp32dev', 'esp32s3', 'esp32c3', 'esp32dev_cc1101']:
 for field in ['attempts', 'acknowledged', 'failures', 'airtime_reserved_us']:
     if f'"{field}"' not in main:
         raise SystemExit(f'Missing status telemetry field: {field}')
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum']:
     if route not in ui:
         raise SystemExit(f'Dashboard does not reference API route: {route}')
 if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT' not in main:
@@ -47,7 +47,11 @@ if 'power_profile' not in main or 'power_profile' not in ui:
 for token in ['NimBLEDevice::init', 'cc1101.begin', 'handleCc1101Transmit', 'transmitTestPacket']:
     if token not in main:
         raise SystemExit(f'Missing integration hook: {token}')
-for obsolete in ['IqSpectrum', 'iqSpectrum', '/api/iq/', 'rtl_sdr_udp.py', 'rtl_sdr']:
-    if obsolete in main or obsolete in ui:
-        raise SystemExit(f'Obsolete host-IQ path remains in core: {obsolete}')
+if 'WiFiUdp' in dsp or 'rtl_sdr' in ui:
+    raise SystemExit('Host-fed IQ transport must not be part of the native IQ pipeline')
+if 'native_capture_backend_pending' not in main or 'const int16_t* iq' not in dsp:
+    raise SystemExit('Native IQ API or frame-based DSP interface is missing')
+for panel in ['spectrum', 'waterfall', 'constellation']:
+    if f'id="{panel}"' not in ui:
+        raise SystemExit(f'Missing restored visualization: {panel}')
 print('NEXUS static integration checks passed.')
