@@ -46,11 +46,12 @@ The ESP32 target environment selects the processor family, but it does not autom
 - `GET /api/observe/wifi` — nearby Wi-Fi beacon/network metadata.
 - `GET /api/observe/ble` — passive BLE advertisement metadata.
 - `GET /api/iq/spectrum` — FFT bins and recent waterfall rows.
-- `POST /api/tx/packet` — bounded packet test. JSON body: `{"payload":"NEXUS_TEST","frequency_mhz":2476,"power_profile":"minimum","duty_percent":1}`.
+- `POST /api/tx/packet` — bounded nRF24 packet test.
+- `POST /api/tx/cc1101/packet` — bounded CC1101 packet test when the optional driver is enabled. JSON body: `{"payload":"NEXUS_TEST","frequency_mhz":2476,"power_profile":"minimum","duty_percent":1}`.
 
 For RTL-SDR IQ input, join the NEXUS AP from a Linux host and run `rtl_sdr -f 100000000 -s 1024000 -g 20 - | python tools/rtl_sdr_udp.py 192.168.4.1`. This is a UDP IQ ingest bridge; the ESP32 does not act as a USB host for an RTL2832U dongle. The FFT is relative display processing, not calibrated power measurement.
 
-To enable the CC1101 receive adapter, define `NEXUS_ENABLE_CC1101=1` and assign `NEXUS_CC1101_CS`, `NEXUS_CC1101_GDO0`, and `NEXUS_CC1101_GDO2` to pins verified for the board. Its current receive profile is 433.92 MHz, 4.8 kbps 2-FSK defaults. The CC1101 adapter is receive-only in this firmware; nRF24 remains the controlled packet TX path.
+To enable the CC1101 receive adapter, define `NEXUS_ENABLE_CC1101=1` and assign `NEXUS_CC1101_CS`, `NEXUS_CC1101_GDO0`, and `NEXUS_CC1101_GDO2` to pins verified for the board. Its current receive profile is 433.92 MHz, 4.8 kbps 2-FSK defaults. The CC1101 adapter supports bounded packet RX and TX at the fixed 433.92 MHz test profile, 0 dBm output, 1–32 byte payloads, and the shared rolling airtime guard. Enable it only with verified pins and confirm the selected frequency and power are permitted for your equipment and location. nRF24 remains independently available on its fixed test profile.
 
 The TX profile is intentionally fixed to channel 76 (2476 MHz), minimum PA, 250 kbps, and up to 32 bytes. The API's power_profile value selects RF24_PA_MIN; it is not a calibrated dBm setting. Software airtime accounting is an estimate, not a calibrated RF measurement or regulatory certification. Test only with devices you own or are authorized to operate, and verify local frequency, power, antenna, and equipment requirements.
 
