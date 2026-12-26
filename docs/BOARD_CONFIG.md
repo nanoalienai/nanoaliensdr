@@ -50,3 +50,10 @@ The CC1101 test profile is fixed at 433.92 MHz, up to 32 payload bytes, and 0 dB
 ## Detection limits
 
 nRF24 and CC1101 detection probes the configured SPI connections. It cannot infer unknown carrier-board routing or identify a passive antenna. ESP32 chip identity is available at runtime; carrier-board identity and pin routing require a known board profile, explicit configuration, or a smart accessory with an identification interface.
+
+
+## Direct IQ receiver expansion
+
+The current supported radio modules (nRF24L01+ and CC1101) are packet radios and do not provide continuous I/Q samples. Do not wire their outputs into the FFT path or label packet/RPD observations as IQ.
+
+A future direct-IQ module must be physically attached to the ESP32 device and have a documented acquisition interface, clocking requirements, sample format, and sustainable sample rate. The driver must acquire samples on-device and publish the actual supported bandwidth to the dashboard. An RTL-SDR USB dongle is not supported by the current WROOM/S3/C3 firmware; the removed host-forwarder implementation is not part of the product architecture. Hardware selection and a bench-tested acquisition driver are prerequisites before claiming wideband IQ/FFT support.
