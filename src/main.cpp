@@ -6,6 +6,7 @@
 #include <ArduinoJson.h>
 #include <cstring>
 #include "radio/Nrf24Tx.h"
+#include "radio/Cc1101Adapter.h"
 #include "observe/LocalRadioScan.h"
 #include "signal/IqSpectrum.h"
 #include "security/TxPolicy.h"
@@ -14,6 +15,18 @@
 
 #ifndef NEXUS_TX_MAX_DUTY_PERCENT
 #define NEXUS_TX_MAX_DUTY_PERCENT 1
+#endif
+#ifndef NEXUS_ENABLE_CC1101
+#define NEXUS_ENABLE_CC1101 0
+#endif
+#ifndef NEXUS_CC1101_CS
+#define NEXUS_CC1101_CS 15
+#endif
+#ifndef NEXUS_CC1101_GDO0
+#define NEXUS_CC1101_GDO0 2
+#endif
+#ifndef NEXUS_CC1101_GDO2
+#define NEXUS_CC1101_GDO2 16
 #endif
 #ifndef NEXUS_AP_SSID
 #define NEXUS_AP_SSID "NEXUS-SDR"
@@ -30,6 +43,12 @@
 
 using namespace nexus;
 static WebServer server(80);
+#if NEXUS_ENABLE_CC1101
+static Cc1101Adapter cc1101(NEXUS_CC1101_CS,NEXUS_CC1101_GDO0,NEXUS_CC1101_GDO2);
+static bool cc1101Ready=false;
+static uint32_t cc1101RxCount=0;
+static String cc1101LastRx="No CC1101 packet received";
+#endif
 static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
@@ -56,7 +75,13 @@ static void handleStatus() {
   d["iq"]["udp_port"]=iqSpectrum.port();
   d["iq"]["fft_size"]=IqSpectrum::N;
   d["iq"]["frames"]=iqSpectrum.frames();
+  #if NEXUS_ENABLE_CC1101
+  d["cc1101"]["detected"]=cc1101Ready;
+  d["cc1101"]["rx_count"]=cc1101RxCount;
+  d["cc1101"]["last_rx"]=cc1101LastRx;
+#else
   d["cc1101"]["detected"]=false;
+#endif
   d["cc1101"]["tx_capable"]=false;
   d["rtl_sdr"]["tx_capable"]=false;
   d["tx"]["enabled"]=txPolicy.enabled() && nrfReady;
@@ -170,6 +195,9 @@ void setup(){
 #endif
   const bool fsReady=LittleFS.begin(true);
   nrfReady=nrf24.begin();
+#if NEXUS_ENABLE_CC1101
+  cc1101Ready=cc1101.begin(433.92f);
+#endif
   txPolicy.setProfile(buildTxProfile());
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(NEXUS_AP_SSID,NEXUS_AP_PASSWORD);
@@ -190,6 +218,18 @@ void setup(){
 void loop(){
   server.handleClient();
   iqSpectrum.poll();
+#if NEXUS_ENABLE_CC1101
+  if(cc1101Ready) {
+    uint8_t packet[64]{}; size_t length=0;
+    if(cc1101.receive(packet,sizeof(packet),length)) {
+      ++cc1101RxCount;
+      String value;
+      const char hex[]="0123456789ABCDEF";
+      for(size_t i=0;i<length;++i) { value+=hex[packet[i]>>4]; value+=hex[packet[i]&0x0F]; }
+      cc1101LastRx="HEX:"+value;
+    }
+  }
+#endif
   if(nrfReady){
     uint8_t packet[32]{}; size_t length=0;
     if(nrf24.pollReceive(packet,sizeof(packet),length)){
