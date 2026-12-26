@@ -7,7 +7,7 @@
 #include <cstring>
 #include "radio/Nrf24Tx.h"
 #include "radio/Cc1101Adapter.h"
-#include "observe/LocalRadioScan.h"
+#include "observe/LocalRadioScan.h"\n#include "signal/IqSpectrum.h"
 #include "security/TxPolicy.h"
 #include "security/TxProfileConfig.h"
 #include "security/TxRuntimeGuard.h"
@@ -60,7 +60,7 @@ static bool cc1101Ready=false;
 static uint32_t cc1101RxCount=0;
 static String cc1101LastRx="No CC1101 packet received";
 #endif
-static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
+static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);\nstatic IqSpectrum iqSpectrum;
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
 static bool nrfReady=false;
@@ -90,7 +90,7 @@ static void handleStatus() {
   d["nrf24"]["rx_capable"]=nrfReady;
   d["nrf24"]["scan_capable"]=nrfReady;
   d["observatory"]["wifi_scan"]=true;
-  d["observatory"]["ble_scan"]=true;
+  d["observatory"]["ble_scan"]=true;\n  d["iq"]["source"]="ESP32 internal RF receiver";\n  d["iq"]["capture_active"]=false;\n  d["iq"]["frames"]=iqSpectrum.frames();
   #if NEXUS_ENABLE_CC1101
   d["cc1101"]["detected"]=cc1101Ready;
   d["cc1101"]["rx_count"]=cc1101RxCount;
@@ -208,7 +208,7 @@ static void handleCc1101Transmit() {
 }
 #endif
 
-static void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not found");}
+static void handleIqSpectrum(){JsonDocument out;out["ok"]=true;out["source"]="ESP32 internal RF receiver";out["capture_active"]=false;out["state"]="native_capture_backend_pending";out["fft_size"]=IqSpectrum::N;out["frames"]=iqSpectrum.frames();out["center_frequency_hz"]=iqSpectrum.centerHz();out["sample_rate_hz"]=iqSpectrum.rateHz();JsonArray bins=out["bins"].to<JsonArray>();for(uint16_t i=0;i<IqSpectrum::Bins;++i)bins.add(iqSpectrum.bins()[i]);JsonArray waterfall=out["waterfall"].to<JsonArray>();for(uint8_t r=0;r<iqSpectrum.rows();++r){JsonArray row=waterfall.add<JsonArray>();const float*v=iqSpectrum.historyRow(r);for(uint16_t i=0;i<IqSpectrum::Bins;++i)row.add(v[i]);}JsonObject c=out["constellation"].to<JsonObject>();JsonArray ci=c["i"].to<JsonArray>(),cq=c["q"].to<JsonArray>();for(uint16_t i=0;i<IqSpectrum::ConstellationPoints;++i){ci.add(iqSpectrum.constellationI()[i]);cq.add(iqSpectrum.constellationQ()[i]);}sendJson(200,out);}\nstatic void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not found");}
 
 void setup(){
   Serial.begin(115200);
@@ -228,7 +228,7 @@ void setup(){
   server.serveStatic("/",LittleFS,"/index.html");
   server.on("/api/status",HTTP_GET,handleStatus);
   server.on("/api/observe/wifi",HTTP_GET,handleWifiScan);
-  server.on("/api/observe/ble",HTTP_GET,handleBleScan);
+  server.on("/api/observe/ble",HTTP_GET,handleBleScan);\n  server.on("/api/iq/spectrum",HTTP_GET,handleIqSpectrum);
   server.on("/api/scan/nrf24",HTTP_GET,handleScan);
   server.on("/api/tx/packet",HTTP_POST,handleTransmit);
 #if NEXUS_ENABLE_CC1101
