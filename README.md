@@ -54,7 +54,7 @@ To enable CC1101, define `NEXUS_ENABLE_CC1101=1` and set `NEXUS_CC1101_CS`, `NEX
 The ESP32 is not a USB host for the RTL2832U dongle. Run RTL-SDR on a separate Linux host joined to the NEXUS AP:
 
 ```sh
-rtl_sdr -f 100000000 -s 1024000 -g 20 - | \
+rtl_sdr -f 100000000 -s 250000 -g 20 - | \
   python tools/rtl_sdr_udp.py 192.168.4.1 \
   --center-frequency-hz 100000000 --sample-rate-hz 1024000
 ```
