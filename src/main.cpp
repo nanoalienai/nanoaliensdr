@@ -85,9 +85,9 @@ static void handleTransmit() {
   const char* payload=in["payload"] | "";
   const size_t len=strlen(payload);
   const float requestedFrequency=in["frequency_mhz"] | 2476.0f;
-  const int requestedPower=in["power_dbm"] | -18;
+  const char* requestedPowerProfile=in["power_profile"] | "minimum";
   const int requestedDuty=in["duty_percent"] | 1;
-  if(requestedPower!=-18 || requestedDuty!=1) {
+  if(strcmp(requestedPowerProfile,"minimum")!=0 || requestedDuty!=1) {
     ++txFailures; lastTx="Power and duty are fixed by the provisioned test profile";
     out["ok"]=false; out["error"]=lastTx; sendJson(403,out); return;
   }
