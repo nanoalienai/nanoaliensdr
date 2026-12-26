@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <WiFiUdp.h>
 #include <math.h>
+#include <cstring>
 
 namespace nexus {
 class IqSpectrum {
