@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <LittleFS.h>
 #include <WebServer.h>
 #include <ArduinoJson.h>
 #include "radio/Nrf24Tx.h"
@@ -27,5 +28,5 @@ void transmit(){JsonDocument out;if(!radioReady){out["ok"]=false;out["error"]="n
 size_t len=strlen(payload);TxRequest req;req.frequencyMHz=in["frequency_mhz"]|2476.0f;req.powerDbm=in["power_dbm"]|-18;req.dutyPercent=in["duty_percent"]|1;req.payloadBytes=len;String why;if(!policy.validate(req,why)){++failures;lastResult=why;out["ok"]=false;out["error"]=why;sendJson(403,out);return;}
 uint32_t estimate=uint32_t(((8+40+9+len*8+16)*1000000ULL/250000)*2);if(!airtime.reserve(estimate,why)){++failures;lastResult=why;out["ok"]=false;out["error"]=why;sendJson(429,out);return;}
 TxResult r=radio.send(reinterpret_cast<const uint8_t*>(payload),len,req,policy);if(r.attempted)++attempts;if(r.acknowledged)++acks;if(!r.acknowledged)++failures;lastResult=r.message;out["ok"]=r.acknowledged;out["attempted"]=r.attempted;out["acknowledged"]=r.acknowledged;out["message"]=r.message;sendJson(r.attempted?200:403,out);}
-void setup(){Serial.begin(115200);SPI.begin();radioReady=radio.initialize();WiFi.mode(WIFI_AP);WiFi.softAP("NEXUS-SDR","nexus-lab-setup");server.on("/api/status",HTTP_GET,status);server.on("/api/tx/packet",HTTP_POST,transmit);server.begin();Serial.println("NEXUS SDR AP: http://192.168.4.1");}
+void setup(){Serial.begin(115200);SPI.begin();LittleFS.begin(true);radioReady=radio.initialize();WiFi.mode(WIFI_AP);WiFi.softAP("NEXUS-SDR","nexus-lab-setup");server.serveStatic("/",LittleFS,"/index.html");server.on("/api/status",HTTP_GET,status);server.on("/api/tx/packet",HTTP_POST,transmit);server.begin();Serial.println("NEXUS SDR AP: http://192.168.4.1");}
 void loop(){server.handleClient();}
