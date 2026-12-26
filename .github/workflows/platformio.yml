@@ -17,6 +17,8 @@ jobs:
         with:
           python-version: '3.x'
       - run: pip install platformio
+      - name: Validate source integration
+        run: python scripts/validate_project.py
       - name: Compile firmware
         run: pio run -e ${{ matrix.environment }}
       - name: Build LittleFS dashboard image
