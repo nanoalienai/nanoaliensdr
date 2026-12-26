@@ -21,10 +21,10 @@ ui = (ROOT / 'data/index.html').read_text()
 config = (ROOT / 'platformio.ini').read_text()
 
 for header in re.findall(r'#include \"([^\"]+)\"', main):
-    if header.startswith(('radio/', 'security/')) and not (ROOT / 'src' / header).is_file():
+    if header.startswith(('radio/', 'security/', 'observe/', 'signal/')) and not (ROOT / 'src' / header).is_file():
         raise SystemExit(f'Unresolved project include: {header}')
 
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum', '/api/iq/config']:
     if route not in main:
         raise SystemExit(f'Missing firmware route: {route}')
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
@@ -36,7 +36,7 @@ for env in ['esp32dev', 'esp32s3', 'esp32c3']:
 for field in ['attempts', 'acknowledged', 'failures', 'airtime_reserved_us']:
     if f'\"{field}\"' not in main:
         raise SystemExit(f'Missing status telemetry field: {field}')
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum', '/api/iq/config']:
     if route not in ui:
         raise SystemExit(f'Dashboard does not reference API route: {route}')
 if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT' not in main:
