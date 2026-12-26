@@ -52,7 +52,7 @@ The CC1101 test profile is fixed at 433.92 MHz, up to 32 payload bytes, and 0 dB
 nRF24 and CC1101 detection probes the configured SPI connections. It cannot infer unknown carrier-board routing or identify a passive antenna. ESP32 chip identity is available at runtime; carrier-board identity and pin routing require a known board profile, explicit configuration, or a smart accessory with an identification interface.
 
 
-## Direct IQ receiver expansion
+## Native ESP32 RF capture\n\nThe built-in ESP32 RF front end is the primary 2.4 GHz IQ source. Native capture must reserve the chip-specific SRAM region, configure the sample-dump path and memory ownership safely, then feed signed I/Q frames to the transport-independent DSP pipeline. Classic ESP32, ESP32-S3, and ESP32-C3 require distinct register and memory maps. No host forwarder is part of the architecture. The native capture driver remains unimplemented and must be hardware-verified; until then the API reports capture inactive while preserving spectrum, waterfall, and constellation views.\n\nThe nRF24L01+ and CC1101 are separate packet-radio instruments, not raw-IQ sources.\n\n## Direct IQ receiver expansion
 
 The current supported radio modules (nRF24L01+ and CC1101) are packet radios and do not provide continuous I/Q samples. Do not wire their outputs into the FFT path or label packet/RPD observations as IQ.
 
