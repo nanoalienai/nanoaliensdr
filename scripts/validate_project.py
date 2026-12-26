@@ -24,7 +24,7 @@ for header in re.findall(r'#include \"([^\"]+)\"', main):
     if header.startswith(('radio/', 'security/', 'observe/', 'signal/')) and not (ROOT / 'src' / header).is_file():
         raise SystemExit(f'Unresolved project include: {header}')
 
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum', '/api/iq/config']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum', '/api/iq/config', '/api/tx/cc1101/packet']:
     if route not in main:
         raise SystemExit(f'Missing firmware route: {route}')
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
@@ -41,9 +41,11 @@ for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/
         raise SystemExit(f'Dashboard does not reference API route: {route}')
 if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT' not in main:
     raise SystemExit('TX runtime guard is not connected to the configured hard ceiling')
+if 'ccsend' not in ui or '/api/tx/cc1101/packet' not in ui:
+    raise SystemExit('CC1101 test transmit UI is missing')
 if 'power_profile' not in main or 'power_profile' not in ui:
     raise SystemExit('Dashboard and API power profile contract is inconsistent')
-for token in ['NimBLEDevice::init', 'iqSpectrum.begin', 'cc1101.begin']:
+for token in ['NimBLEDevice::init', 'iqSpectrum.begin', 'cc1101.begin', 'handleCc1101Transmit', 'transmitTestPacket']:
     if token not in main:
         raise SystemExit(f'Missing integration hook: {token}')
 print('NEXUS static integration checks passed.')
