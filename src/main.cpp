@@ -115,7 +115,11 @@ static void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not fo
 
 void setup(){
   Serial.begin(115200);
+#if defined(NEXUS_SPI_SCK) && defined(NEXUS_SPI_MISO) && defined(NEXUS_SPI_MOSI)
+  SPI.begin(NEXUS_SPI_SCK,NEXUS_SPI_MISO,NEXUS_SPI_MOSI,NEXUS_NRF_CSN);
+#else
   SPI.begin();
+#endif
   const bool fsReady=LittleFS.begin(true);
   nrfReady=nrf24.begin();
   txPolicy.setProfile(buildTxProfile());
@@ -136,9 +140,17 @@ void loop(){
     uint8_t packet[32]{}; size_t length=0;
     if(nrf24.pollReceive(packet,sizeof(packet),length)){
       ++rxCount;
+      bool printable=true;
+      for(size_t i=0;i<length;++i) if(packet[i]<32 || packet[i]>126) printable=false;
       String value;
-      for(size_t i=0;i<length && packet[i]!=0;++i)value+=static_cast<char>(packet[i]);
-      lastRx=value.length()?value:"Received 32-byte packet (binary/empty payload)";
+      const char hex[]="0123456789ABCDEF";
+      if(printable) {
+        for(size_t i=0;i<length;++i)value+=static_cast<char>(packet[i]);
+      } else {
+        for(size_t i=0;i<length;++i) { value+=hex[packet[i]>>4]; value+=hex[packet[i]&0x0F]; }
+        value="HEX:"+value;
+      }
+      lastRx=value.length()?value:"Empty packet";
     }
   }
 }
