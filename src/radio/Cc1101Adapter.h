@@ -46,6 +46,6 @@ class Cc1101Adapter {
   CC1101 radio_;
   bool ready_=false;
   float lastRssi_=-127.0f;
-  static void onPacket() { cc1101PacketReadyFlag=true; }
+  static void IRAM_ATTR onPacket() { cc1101PacketReadyFlag=true; }
 };
 }
