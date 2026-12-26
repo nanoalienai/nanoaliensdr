@@ -1,41 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101722"><title>NEXUS SDR</title>
-<style>
-:root{color-scheme:dark;font:15px system-ui;background:#0b111a;color:#e7eef8}*{box-sizing:border-box}body{margin:0}header{padding:20px 5vw;background:#101a27;border-bottom:1px solid #263548}main{max-width:900px;margin:auto;padding:22px 5vw}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.panel{background:#121e2c;border:1px solid #293c52;border-radius:14px;padding:17px;margin-bottom:14px}label{display:block;margin:12px 0 5px;color:#aebfd2}input,button{width:100%;padding:12px;border-radius:9px;border:1px solid #3b526d;background:#0b1420;color:#e7eef8}button{margin-top:14px;background:#1e4262;border:0;font-weight:650}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:#9aacc2}.ok{color:#75d6a1}.bad{color:#ff9a9a}
-</style></head><body><header><b>NEXUS / SDR</b><div class="muted">MODULAR RF OBSERVATORY · BIDIRECTIONAL PACKET LAB</div></header>
-<main><div class="grid">
-<section class="panel"><h3>Radio fabric</h3><div id="radio">Checking…</div><p class="muted">CC1101 driver not enabled · RTL-SDR is receive-only</p></section>
-<section class="panel"><h3>Transmit status</h3><div id="tx">Checking…</div><p class="muted">nRF24 channel 76 · minimum PA · rolling airtime budget</p></section>
-<section class="panel"><h3>Telemetry</h3><div id="counts">0 attempts</div><pre id="last">—</pre></section>
-</div>
-<section class="panel"><h3>Controlled packet test</h3><p class="muted">Use only with a peer device you own or are authorized to test. Payload limit: 32 bytes. Fixed test channel and minimum radio power.</p>
-<label for="payload">Payload</label><input id="payload" maxlength="32" value="NEXUS_TEST">
-<label for="freq">Frequency MHz (fixed profile)</label><input id="freq" value="2476" type="number" readonly>
-<label for="power">Power dBm (fixed profile)</label><input id="power" value="-18" type="number" readonly>
-<label for="duty">Duty request % (maximum 1)</label><input id="duty" value="1" type="number" min="1" max="1">
-<button id="send">Transmit test packet</button><pre id="result" aria-live="polite"></pre></section></main>
+<style>:root{color-scheme:dark;font:15px system-ui;background:#0b111a;color:#e7eef8}*{box-sizing:border-box}body{margin:0}header{padding:20px 5vw;background:#101a27;border-bottom:1px solid #263548}main{max-width:960px;margin:auto;padding:22px 5vw}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.panel{background:#121e2c;border:1px solid #293c52;border-radius:14px;padding:17px;margin-bottom:14px}label{display:block;margin:12px 0 5px;color:#aebfd2}input,button{width:100%;padding:12px;border-radius:9px;border:1px solid #3b526d;background:#0b1420;color:#e7eef8}button{margin-top:14px;background:#1e4262;border:0;font-weight:650}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:#9aacc2}.ok{color:#75d6a1}.bad{color:#ff9a9a}.bars{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;align-items:end;height:100px;margin-top:12px}.bar{background:#3e91c7;min-height:2px;border-radius:2px 2px 0 0}</style></head>
+<body><header><b>NEXUS / SDR</b><div class="muted">MODULAR RF OBSERVATORY · BIDIRECTIONAL PACKET LAB</div></header><main>
+<div class="grid"><section class="panel"><h3>Radio fabric</h3><div id="radio">Checking…</div><p class="muted">CC1101 driver pending validation · RTL-SDR receive-only</p></section><section class="panel"><h3>Transmit status</h3><div id="tx">Checking…</div><p class="muted">nRF24 channel 76 · minimum PA · rolling airtime budget</p></section><section class="panel"><h3>Telemetry</h3><div id="counts">0 TX attempts</div><pre id="last">—</pre><pre id="rx">No packet received</pre></section></div>
+<section class="panel"><h3>nRF24 channel activity</h3><p class="muted">RPD binary activity scan. Not calibrated RSSI, spectrum power, or IQ.</p><button id="scan">Scan 126 channels</button><div id="bars" class="bars"></div><pre id="scanresult"></pre></section>
+<section class="panel"><h3>Controlled packet test</h3><p class="muted">Use only with a peer device you own or are authorized to test. Payload limit: 32 bytes. Fixed test channel and minimum radio power.</p><label for="payload">Payload</label><input id="payload" maxlength="32" value="NEXUS_TEST"><label for="freq">Frequency MHz (fixed)</label><input id="freq" value="2476" readonly><label for="power">Power dBm (fixed)</label><input id="power" value="-18" readonly><label for="duty">Duty request % (maximum 1)</label><input id="duty" value="1" readonly><button id="send">Transmit test packet</button><pre id="result"></pre></section></main>
 <script>
 const el=id=>document.getElementById(id);
-async function refresh(){
- try{
-  const s=await fetch('/api/status',{cache:'no-store'}).then(r=>r.json());
-  el('radio').textContent=s.nrf24.detected?'nRF24 detected · packet TX available':'nRF24 not detected';
-  el('radio').className=s.nrf24.detected?'ok':'bad';
-  el('tx').textContent=s.tx.enabled?'TX AVAILABLE':'Radio unavailable';
-  el('tx').className=s.tx.enabled?'ok':'bad';
-  el('counts').textContent=s.tx.attempts+' attempts · '+s.tx.acknowledged+' ACKs · '+s.tx.failures+' failures';
-  el('last').textContent=s.tx.last+'\nAirtime reserved: '+s.tx.airtime_reserved_us+' µs / rolling 60 s';
-  el('send').disabled=!s.tx.enabled;
- }catch(e){el('radio').textContent='Device API unavailable';el('send').disabled=true}
-}
-el('send').addEventListener('click',async()=>{
- el('send').disabled=true;
- try{
-  const body={payload:el('payload').value,frequency_mhz:2476,power_dbm:-18,duty_percent:1};
-  const r=await fetch('/api/tx/packet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  el('result').textContent=JSON.stringify(await r.json(),null,2);
- }catch(e){el('result').textContent=String(e)}
- await refresh();
-});
+async function refresh(){try{const s=await fetch('/api/status',{cache:'no-store'}).then(r=>r.json());el('radio').textContent=s.nrf24.detected?'nRF24 detected · RX / TX / scan ready':'nRF24 not detected';el('radio').className=s.nrf24.detected?'ok':'bad';el('tx').textContent=s.tx.enabled?'TX AVAILABLE':'Radio unavailable';el('tx').className=s.tx.enabled?'ok':'bad';el('counts').textContent=s.tx.attempts+' TX attempts · '+s.tx.acknowledged+' ACKs · '+s.tx.failures+' failures · '+s.rx.count+' RX';el('last').textContent='TX: '+s.tx.last+'\nAirtime: '+s.tx.airtime_reserved_us+' µs / rolling 60 s';el('rx').textContent='Last RX: '+s.rx.last;el('send').disabled=!s.tx.enabled;el('scan').disabled=!s.nrf24.scan_capable;}catch(e){el('radio').textContent='Device API unavailable';el('send').disabled=true;el('scan').disabled=true}}
+el('scan').addEventListener('click',async()=>{el('scan').disabled=true;el('scanresult').textContent='Scanning…';try{const r=await fetch('/api/scan/nrf24');const d=await r.json();if(!r.ok)throw Error(d.error||'Scan failed');const active=d.channels.filter(x=>x.activity).length;el('scanresult').textContent=active+' of 126 channels reported activity. '+d.note;el('bars').innerHTML=d.channels.filter((x,i)=>i%6===0).map(x=>'<div class="bar" title="CH '+x.channel+'" style="height:'+(x.activity?100:5)+'%"></div>').join('');}catch(e){el('scanresult').textContent=String(e)}finally{el('scan').disabled=false;refresh()}});
+el('send').addEventListener('click',async()=>{el('send').disabled=true;try{const body={payload:el('payload').value,frequency_mhz:2476,power_dbm:-18,duty_percent:1};const r=await fetch('/api/tx/packet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});el('result').textContent=JSON.stringify(await r.json(),null,2);}catch(e){el('result').textContent=String(e)}await refresh()});
 refresh();setInterval(refresh,2000);
 </script></body></html>
