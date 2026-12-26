@@ -43,9 +43,9 @@ The ESP32 target environment selects the processor family, but it does not autom
 
 - `GET /api/status` — firmware, radio capabilities, TX/RX counters, last packet, and airtime accounting.
 - `GET /api/scan/nrf24` — 126 binary RPD channel samples.
-- `POST /api/tx/packet` — bounded packet test. JSON body: `{"payload":"NEXUS_TEST","frequency_mhz":2476,"power_dbm":-18,"duty_percent":1}`.
+- `POST /api/tx/packet` — bounded packet test. JSON body: `{"payload":"NEXUS_TEST","frequency_mhz":2476,"power_profile":"minimum","duty_percent":1}`.
 
-The TX profile is intentionally fixed to channel 76 (2476 MHz), minimum PA, 250 kbps, and up to 32 bytes. Software airtime accounting is an estimate, not a calibrated RF measurement or regulatory certification. Test only with devices you own or are authorized to operate, and verify local frequency, power, antenna, and equipment requirements.
+The TX profile is intentionally fixed to channel 76 (2476 MHz), minimum PA, 250 kbps, and up to 32 bytes. The API's power_profile value selects RF24_PA_MIN; it is not a calibrated dBm setting. Software airtime accounting is an estimate, not a calibrated RF measurement or regulatory certification. Test only with devices you own or are authorized to operate, and verify local frequency, power, antenna, and equipment requirements.
 
 ## Radio support matrix
 
