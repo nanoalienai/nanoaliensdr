@@ -7,7 +7,7 @@ NEXUS is a modular ESP32 radio observatory and controlled packet-test platform. 
 - Classic ESP32, ESP32-S3, and ESP32-C3 PlatformIO targets.
 - Device-hosted Wi-Fi access point and LittleFS-hosted mobile dashboard.
 - nRF24L01+ radio detection.
-- nRF24 fixed-payload receive path using the shared test pipe address `NXST1`.
+- nRF24 dynamic-payload receive path using the shared test pipe address `NXST1`.
 - 126-channel nRF24 RPD activity scan. RPD is a binary threshold indication, not calibrated RSSI, spectral power, or IQ.
 - Controlled nRF24 packet transmission at channel 76 (2476 MHz), 250 kbps, minimum PA, auto-ack, and 1–32 byte payloads.
 - Separate TX attempts, peer ACKs, failures, and RX packet counters.
@@ -27,7 +27,7 @@ pio run -e esp32dev -t uploadfs
 pio device monitor -b 115200
 ```
 
-Upload the LittleFS image after firmware upload. GitHub Actions builds all three targets and builds the filesystem image.
+Upload the LittleFS image after firmware upload. GitHub Actions is configured to compile all three targets and build the filesystem image; successful CI completion is still pending.
 
 ## Connect
 
