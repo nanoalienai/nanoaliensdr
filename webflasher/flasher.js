@@ -2,9 +2,9 @@ import { ESPLoader, Transport } from "https://esm.sh/esptool-js@0.8.0?bundle";
 
 const $ = id => document.getElementById(id);
 const log = message => { $("log").textContent += "\n" + message; $("log").scrollTop = $("log").scrollHeight; };
-let manifest = null, port = null, transport = null, loader = null, detected = null, connected = false;
+let manifest = null, port = null, transport = null, loader = null, detected = null, connected = false, serialApi = null;
 
-let serialApi = null;\n\nconst targets = [
+const targets = [
   { match: /ESP32-S3/i, id: "esp32s3", label: "ESP32-S3" },
   { match: /ESP32-C3/i, id: "esp32c3", label: "ESP32-C3" },
   { match: /^ESP32(?:$|[- ]?(?:D0WD|PICO|WROOM|WROVER))/i, id: "esp32dev", label: "ESP32 (classic / WROOM)" }
@@ -51,10 +51,16 @@ async function fetchVerified(file) {
 $("connect").addEventListener("click", async () => {
   $("connect").disabled = true;
   try {
-    if (!("serial" in navigator)) throw new Error("Web Serial is unavailable in this browser. Open this page in a supported Chromium browser.");
     if (!manifest) await loadManifest();
     if (!manifest) throw new Error("Firmware manifest unavailable.");
-    serialApi = navigator.serial;\n    if (!serialApi && navigator.usb) {\n      const polyfill = await import("https://esm.sh/@cmuav/web-serial-polyfill@1.2.0?bundle");\n      serialApi = polyfill.serial;\n      log("Using Android WebUSB serial compatibility layer.");\n    }\n    if (!serialApi) throw new Error("No compatible Web Serial or WebUSB serial interface is available.");\n    port = await serialApi.requestPort();
+    serialApi = navigator.serial || null;
+    if (!serialApi && navigator.usb) {
+      const polyfill = await import("https://esm.sh/@cmuav/web-serial-polyfill@1.2.0?bundle");
+      serialApi = polyfill.serial;
+      log("Using Android WebUSB serial compatibility layer.");
+    }
+    if (!serialApi) throw new Error("No compatible Web Serial or WebUSB serial interface is available in this browser.");
+    port = await serialApi.requestPort();
     transport = new Transport(port, true);
     loader = new ESPLoader({
       transport,
@@ -69,7 +75,8 @@ $("connect").addEventListener("click", async () => {
     });
     $("device").textContent = "Connecting to ROM bootloader…";
     const chipName = await loader.main();
-    detected = resolveTarget(chipName);\n    $("profileWrap").hidden = detected.id !== "esp32dev";
+    detected = resolveTarget(chipName);
+    $("profileWrap").hidden = detected.id !== "esp32dev";
     connected = true;
     $("device").textContent = "Detected: " + chipName + "\nSelected firmware: " + detected.label + "\nPackage: " + (manifest.version || "development");
     $("device").className = "status good";
@@ -93,8 +100,10 @@ $("flash").addEventListener("click", async () => {
   $("result").textContent = "Verifying firmware package…";
   $("progress").style.width = "0%";
   try {
+    const selectedTarget = detected.id === "esp32dev" && $("profile").value === "cc1101" ? manifest.targets.esp32dev_cc1101 : detected.image;
+    if (!selectedTarget) throw new Error("Selected hardware profile has no packaged firmware.");
     const files = [];
-    const selectedTarget = detected.id === "esp32dev" && $("profile").value === "cc1101" ? manifest.targets.esp32dev_cc1101 : detected.image;\n    if (!selectedTarget) throw new Error("Selected hardware profile has no packaged firmware.");\n    for (const entry of selectedTarget.files) {
+    for (const entry of selectedTarget.files) {
       const data = await fetchVerified(entry);
       files.push({ data, address: Number(entry.address) });
     }
