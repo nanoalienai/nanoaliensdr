@@ -34,11 +34,25 @@
 #ifndef NEXUS_AP_PASSWORD
 #define NEXUS_AP_PASSWORD "nexus-change-me"
 #endif
-#ifndef NEXUS_NRF_CE
-#define NEXUS_NRF_CE 4
-#endif
-#ifndef NEXUS_NRF_CSN
-#define NEXUS_NRF_CSN 5
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  #ifndef NEXUS_NRF_CE
+    #define NEXUS_NRF_CE 10
+  #endif
+  #ifndef NEXUS_NRF_CSN
+    #define NEXUS_NRF_CSN 7
+  #endif
+  #ifndef NEXUS_SPI_SCK
+    #define NEXUS_SPI_SCK 4
+    #define NEXUS_SPI_MISO 5
+    #define NEXUS_SPI_MOSI 6
+  #endif
+#else
+  #ifndef NEXUS_NRF_CE
+    #define NEXUS_NRF_CE 4
+  #endif
+  #ifndef NEXUS_NRF_CSN
+    #define NEXUS_NRF_CSN 5
+  #endif
 #endif
 
 using namespace nexus;
