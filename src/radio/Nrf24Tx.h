@@ -18,7 +18,7 @@ class Nrf24Tx {
     radio_.setDataRate(RF24_250KBPS);
     radio_.setPALevel(RF24_PA_MIN);
     radio_.setChannel(76);
-    radio_.setPayloadSize(32);
+    radio_.enableDynamicPayloads();
     static const uint8_t address[6]="NXST1";
     radio_.openReadingPipe(1,address);
     radio_.startListening();
@@ -47,10 +47,11 @@ class Nrf24Tx {
   }
   bool pollReceive(uint8_t* buffer,size_t capacity,size_t& length) {
     length=0;
-    if(!ready_ || !radio_.available()) return false;
-    if(capacity<32) return false;
-    radio_.read(buffer,32);
-    length=32;
+    if(!ready_ || !radio_.available() || capacity<32) return false;
+    const uint8_t payloadSize=radio_.getDynamicPayloadSize();
+    if(payloadSize==0 || payloadSize>32) { radio_.flush_rx(); return false; }
+    radio_.read(buffer,payloadSize);
+    length=payloadSize;
     return true;
   }
   bool scanActivity(uint8_t* activity,size_t count) {
