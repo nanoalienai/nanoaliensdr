@@ -4,10 +4,10 @@ const $ = id => document.getElementById(id);
 const log = message => { $("log").textContent += "\n" + message; $("log").scrollTop = $("log").scrollHeight; };
 let manifest = null, port = null, transport = null, loader = null, detected = null, connected = false;
 
-const targets = [
+let serialApi = null;\n\nconst targets = [
   { match: /ESP32-S3/i, id: "esp32s3", label: "ESP32-S3" },
   { match: /ESP32-C3/i, id: "esp32c3", label: "ESP32-C3" },
-  { match: /ESP32$/i, id: "esp32dev", label: "ESP32 (classic / WROOM)" }
+  { match: /^ESP32(?:$|[- ]?(?:D0WD|PICO|WROOM|WROVER))/i, id: "esp32dev", label: "ESP32 (classic / WROOM)" }
 ];
 
 async function loadManifest() {
@@ -54,7 +54,7 @@ $("connect").addEventListener("click", async () => {
     if (!("serial" in navigator)) throw new Error("Web Serial is unavailable in this browser. Open this page in a supported Chromium browser.");
     if (!manifest) await loadManifest();
     if (!manifest) throw new Error("Firmware manifest unavailable.");
-    port = await navigator.serial.requestPort();
+    serialApi = navigator.serial;\n    if (!serialApi && navigator.usb) {\n      const polyfill = await import("https://esm.sh/@cmuav/web-serial-polyfill@1.2.0?bundle");\n      serialApi = polyfill.serial;\n      log("Using Android WebUSB serial compatibility layer.");\n    }\n    if (!serialApi) throw new Error("No compatible Web Serial or WebUSB serial interface is available.");\n    port = await serialApi.requestPort();
     transport = new Transport(port, true);
     loader = new ESPLoader({
       transport,
@@ -69,7 +69,7 @@ $("connect").addEventListener("click", async () => {
     });
     $("device").textContent = "Connecting to ROM bootloader…";
     const chipName = await loader.main();
-    detected = resolveTarget(chipName);
+    detected = resolveTarget(chipName);\n    $("profileWrap").hidden = detected.id !== "esp32dev";
     connected = true;
     $("device").textContent = "Detected: " + chipName + "\nSelected firmware: " + detected.label + "\nPackage: " + (manifest.version || "development");
     $("device").className = "status good";
@@ -94,7 +94,7 @@ $("flash").addEventListener("click", async () => {
   $("progress").style.width = "0%";
   try {
     const files = [];
-    for (const entry of detected.image.files) {
+    const selectedTarget = detected.id === "esp32dev" && $("profile").value === "cc1101" ? manifest.targets.esp32dev_cc1101 : detected.image;\n    if (!selectedTarget) throw new Error("Selected hardware profile has no packaged firmware.");\n    for (const entry of selectedTarget.files) {
       const data = await fetchVerified(entry);
       files.push({ data, address: Number(entry.address) });
     }
@@ -103,7 +103,7 @@ $("flash").addEventListener("click", async () => {
       fileArray: files,
       flashMode: "dio",
       flashFreq: "40m",
-      flashSize: detected.image.flashSize || "4MB",
+      flashSize: selectedTarget.flashSize || "4MB",
       eraseAll: false,
       compress: true,
       reportProgress: (fileIndex, written, total) => {
