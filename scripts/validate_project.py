@@ -37,6 +37,8 @@ for field in ['attempts', 'acknowledged', 'failures', 'airtime_reserved_us']:
 for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet']:
     if route not in ui:
         raise SystemExit(f'Dashboard does not reference API route: {route}')
-if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve' not in main:
-    raise SystemExit('TX runtime guard is not connected to the API path')
+if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT' not in main:
+    raise SystemExit('TX runtime guard is not connected to the configured hard ceiling')
+if 'power_profile' not in main or 'power_profile' not in ui:
+    raise SystemExit('Dashboard and API power profile contract is inconsistent')
 print('NEXUS static integration checks passed.')
