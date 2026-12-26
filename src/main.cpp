@@ -106,7 +106,6 @@ static void handleStatus() {
 #else
   d["cc1101"]["detected"]=false;
 #endif
-  d["cc1101"]["tx_capable"]=false;
   d["rtl_sdr"]["tx_capable"]=false;
   d["tx"]["enabled"]=txPolicy.enabled() && nrfReady;
   d["tx"]["runtime_guard"]=true;
