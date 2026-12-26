@@ -93,7 +93,9 @@ static void handleStatus() {
   d["nrf24"]["scan_capable"]=nrfReady;
   d["observatory"]["wifi_scan"]=true;
   d["observatory"]["ble_scan"]=true;
-  d["iq"]["source"]="ESP32 internal RF receiver";\n  d["iq"]["capture_active"]=false;\n  d["iq"]["frames"]=iqSpectrum.frames();
+  d["iq"]["source"]="ESP32 internal RF receiver";
+  d["iq"]["capture_active"]=false;
+  d["iq"]["frames"]=iqSpectrum.frames();
   #if NEXUS_ENABLE_CC1101
   d["cc1101"]["detected"]=cc1101Ready;
   d["cc1101"]["rx_count"]=cc1101RxCount;
