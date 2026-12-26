@@ -9,7 +9,8 @@ NEXUS is an ESP32-hosted modular radio observatory and controlled packet-test pl
 - Runtime ESP32 chip/revision/flash/PSRAM reporting.
 - nRF24L01+ detection, dynamic-payload RX, 126-channel binary RPD activity scan, and bounded packet TX.
 - Optional CC1101 RadioLib packet RX/TX adapter, compiled in a dedicated CI target; enable only with explicit board-specific CS/GDO pins.
-- Wi-Fi network observation and passive BLE advertisement scanning.\n- Restored on-device IQ DSP interface and spectrum, waterfall, and constellation visualizations.
+- Wi-Fi network observation and passive BLE advertisement scanning.
+- Restored on-device IQ DSP interface and spectrum, waterfall, and constellation visualizations.
 - Shared TX airtime accounting, fixed test profiles, API telemetry, static integration checks, and CI build matrix.
 
 ## Native ESP32 RF capture
