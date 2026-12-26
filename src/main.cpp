@@ -53,7 +53,7 @@ static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
 static IqSpectrum iqSpectrum;
-static uint32_t iqCenterFrequencyHz=0;
+static uint64_t iqCenterFrequencyHz=0;
 static uint32_t iqSampleRate=1024000;
 static bool nrfReady=false;
 static uint32_t txCount=0, txAcknowledged=0, txFailures=0, rxCount=0;
@@ -193,7 +193,7 @@ static void handleIqConfig() {
   if(!server.hasArg("plain")) { out["ok"]=false; out["error"]="Missing JSON body"; sendJson(400,out); return; }
   JsonDocument in;
   if(deserializeJson(in,server.arg("plain"))) { out["ok"]=false; out["error"]="Invalid JSON"; sendJson(400,out); return; }
-  const uint32_t center=in["center_frequency_hz"] | iqCenterFrequencyHz;
+  const uint64_t center=in["center_frequency_hz"] | iqCenterFrequencyHz;
   const uint32_t rate=in["sample_rate_hz"] | iqSampleRate;
   if(rate<250000 || rate>2400000 || center>6000000000ULL) {
     out["ok"]=false; out["error"]="Unsupported sample rate or center frequency"; sendJson(422,out); return;
