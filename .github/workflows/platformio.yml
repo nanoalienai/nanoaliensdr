@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [esp32dev, esp32s3, esp32c3]
+        environment: [esp32dev, esp32s3, esp32c3, esp32dev_cc1101]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
