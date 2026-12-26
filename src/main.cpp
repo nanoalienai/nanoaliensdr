@@ -53,6 +53,8 @@ static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
 static IqSpectrum iqSpectrum;
+static uint32_t iqCenterFrequencyHz=0;
+static uint32_t iqSampleRate=1024000;
 static bool nrfReady=false;
 static uint32_t txCount=0, txAcknowledged=0, txFailures=0, rxCount=0;
 static String lastTx="No transmission attempted";
@@ -170,6 +172,7 @@ static void handleIqSpectrum() {
   JsonDocument out;
   out["ok"]=true; out["transport"]="UDP unsigned 8-bit interleaved IQ";
   out["port"]=iqSpectrum.port(); out["fft_size"]=IqSpectrum::N;
+  out["center_frequency_hz"]=iqCenterFrequencyHz; out["sample_rate_hz"]=iqSampleRate;
   out["frames"]=iqSpectrum.frames(); out["dropped"]=iqSpectrum.dropped();
   JsonArray bins=out["bins"].to<JsonArray>();
   for(uint16_t i=0;i<IqSpectrum::Bins;++i) bins.add(iqSpectrum.spectrum()[i]);
@@ -181,6 +184,22 @@ static void handleIqSpectrum() {
     const float* values=iqSpectrum.historyRow(r);
     for(uint16_t i=0;i<IqSpectrum::Bins;++i) row.add(values[i]);
   }
+  sendJson(200,out);
+}
+
+
+static void handleIqConfig() {
+  JsonDocument out;
+  if(!server.hasArg("plain")) { out["ok"]=false; out["error"]="Missing JSON body"; sendJson(400,out); return; }
+  JsonDocument in;
+  if(deserializeJson(in,server.arg("plain"))) { out["ok"]=false; out["error"]="Invalid JSON"; sendJson(400,out); return; }
+  const uint32_t center=in["center_frequency_hz"] | iqCenterFrequencyHz;
+  const uint32_t rate=in["sample_rate_hz"] | iqSampleRate;
+  if(rate<250000 || rate>2400000 || center>6000000000ULL) {
+    out["ok"]=false; out["error"]="Unsupported sample rate or center frequency"; sendJson(422,out); return;
+  }
+  iqCenterFrequencyHz=center; iqSampleRate=rate;
+  out["ok"]=true; out["center_frequency_hz"]=iqCenterFrequencyHz; out["sample_rate_hz"]=iqSampleRate;
   sendJson(200,out);
 }
 
@@ -206,6 +225,7 @@ void setup(){
   server.on("/api/observe/wifi",HTTP_GET,handleWifiScan);
   server.on("/api/observe/ble",HTTP_GET,handleBleScan);
   server.on("/api/iq/spectrum",HTTP_GET,handleIqSpectrum);
+  server.on("/api/iq/config",HTTP_POST,handleIqConfig);
   server.on("/api/scan/nrf24",HTTP_GET,handleScan);
   server.on("/api/tx/packet",HTTP_POST,handleTransmit);
   server.onNotFound(handleNotFound);
