@@ -30,7 +30,7 @@ for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
     if method not in driver:
         raise SystemExit(f'Missing radio driver method: {method}')
-for env in ['esp32dev', 'esp32s3', 'esp32c3']:
+for env in ['esp32dev', 'esp32s3', 'esp32c3', 'esp32dev_cc1101']:
     if f'[env:{env}]' not in config:
         raise SystemExit(f'Missing PlatformIO target: {env}')
 for field in ['attempts', 'acknowledged', 'failures', 'airtime_reserved_us']:
