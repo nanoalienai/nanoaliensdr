@@ -32,7 +32,7 @@ static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
 static bool nrfReady=false;
-static uint32_t txCount=0, txFailures=0;
+static uint32_t txCount=0, txAcknowledged=0, txFailures=0;
 static String lastTx="No transmission attempted";
 
 static void sendJson(int code, JsonDocument& d) {
@@ -41,18 +41,22 @@ static void sendJson(int code, JsonDocument& d) {
 static void handleStatus() {
   JsonDocument d;
   d["product"]="NEXUS SDR";
+  d["firmware"]="0.5.0";
   d["mode"]="bidirectional-radio-lab";
   d["nrf24"]["detected"]=nrfReady;
   d["nrf24"]["tx_capable"]=nrfReady;
+  d["cc1101"]["detected"]=false;
   d["cc1101"]["tx_capable"]=false;
   d["rtl_sdr"]["tx_capable"]=false;
   d["tx"]["enabled"]=txPolicy.enabled() && nrfReady;
   d["tx"]["runtime_guard"]=true;
   d["tx"]["count"]=txCount;
+  d["tx"]["attempts"]=txCount;
+  d["tx"]["acknowledged"]=txAcknowledged;
   d["tx"]["failures"]=txFailures;
   d["tx"]["last"]=lastTx;
-  d["tx"]["airtime_reserved_us"]=txRuntimeGuard.usedAirtimeUs();
-  d["tx"]["reservations_in_window"]=txRuntimeGuard.reservationsInWindow();
+  d["tx"]["airtime_reserved_us"]=txRuntimeGuard.used();
+  d["tx"]["reservations_in_window"]=txRuntimeGuard.count();
   sendJson(200,d);
 }
 static void handleTransmit() {
@@ -75,11 +79,12 @@ static void handleTransmit() {
   }
   const uint32_t estimate=static_cast<uint32_t>(((8+40+9+len*8+16)*1000000ULL/250000)*2);
   String guardReason;
-  if(!txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT,guardReason)){
+  if(!txRuntimeGuard.reserve(estimate,guardReason)){
     ++txFailures;lastTx=guardReason;out["ok"]=false;out["error"]=guardReason;sendJson(429,out);return;
   }
   TxResult result=nrf24.send(reinterpret_cast<const uint8_t*>(payload),len,req,txPolicy);
   if(result.attempted)++txCount;
+  if(result.acknowledged)++txAcknowledged;
   if(!result.success)++txFailures;
   lastTx=result.message;
   out["ok"]=result.success;
@@ -105,6 +110,6 @@ void setup(){
   server.onNotFound(handleNotFound);
   server.begin();
   Serial.printf("NEXUS SDR ready. LittleFS: %s. Join %s and open http://192.168.4.1\n",fsReady?"mounted":"unavailable",NEXUS_AP_SSID);
-  Serial.printf("nRF24 detected: %s. TX is available when detected; fixed channel 76, minimum PA, %u%% estimated airtime budget.\n",nrfReady?"yes":"no",NEXUS_TX_MAX_DUTY_PERCENT);
+  Serial.printf("nRF24 detected: %s. TX profile fixed to channel 76, minimum PA, %u%% estimated airtime budget.\n",nrfReady?"yes":"no",NEXUS_TX_MAX_DUTY_PERCENT);
 }
 void loop(){server.handleClient();}
