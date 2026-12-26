@@ -66,7 +66,12 @@ static void sendJson(int code, JsonDocument& d) {
 static void handleStatus() {
   JsonDocument d;
   d["product"]="NEXUS SDR";
-  d["firmware"]="0.6.0";
+  d["firmware"]="0.7.0";
+  d["board"]["chip_model"]=ESP.getChipModel();
+  d["board"]["chip_revision"]=ESP.getChipRevision();
+  d["board"]["flash_bytes"]=ESP.getFlashChipSize();
+  d["board"]["psram_bytes"]=ESP.getPsramSize();
+  d["board"]["cpu_mhz"]=ESP.getCpuFreqMHz();
   d["mode"]="bidirectional-radio-lab";
   d["nrf24"]["detected"]=nrfReady;
   d["nrf24"]["tx_capable"]=nrfReady;
