@@ -8,6 +8,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         environment: [esp32dev, esp32s3, esp32c3]
     steps:
@@ -16,4 +17,7 @@ jobs:
         with:
           python-version: '3.x'
       - run: pip install platformio
-      - run: pio run -e ${{ matrix.environment }}
+      - name: Compile firmware
+        run: pio run -e ${{ matrix.environment }}
+      - name: Build LittleFS dashboard image
+        run: pio run -e ${{ matrix.environment }} -t buildfs
