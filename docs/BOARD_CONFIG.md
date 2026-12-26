@@ -52,8 +52,18 @@ The CC1101 test profile is fixed at 433.92 MHz, up to 32 payload bytes, and 0 dB
 nRF24 and CC1101 detection probes the configured SPI connections. It cannot infer unknown carrier-board routing or identify a passive antenna. ESP32 chip identity is available at runtime; carrier-board identity and pin routing require a known board profile, explicit configuration, or a smart accessory with an identification interface.
 
 
-## Native ESP32 RF capture\n\nThe built-in ESP32 RF front end is the primary 2.4 GHz IQ source. Native capture must reserve the chip-specific SRAM region, configure the sample-dump path and memory ownership safely, then feed signed I/Q frames to the transport-independent DSP pipeline. Classic ESP32, ESP32-S3, and ESP32-C3 require distinct register and memory maps. No host forwarder is part of the architecture. The native capture driver remains unimplemented and must be hardware-verified; until then the API reports capture inactive while preserving spectrum, waterfall, and constellation views.\n\nThe nRF24L01+ and CC1101 are separate packet-radio instruments, not raw-IQ sources.\n\n## Direct IQ receiver expansion
+## Native ESP32 RF capture
 
-The current supported radio modules (nRF24L01+ and CC1101) are packet radios and do not provide continuous I/Q samples. Do not wire their outputs into the FFT path or label packet/RPD observations as IQ.
+The ESP32's integrated RF front end is the primary 2.4 GHz IQ receiver. The intended NEXUS pipeline is:
 
-A future direct-IQ module must be physically attached to the ESP32 device and have a documented acquisition interface, clocking requirements, sample format, and sustainable sample rate. The driver must acquire samples on-device and publish the actual supported bandwidth to the dashboard. An RTL-SDR USB dongle is not supported by the current WROOM/S3/C3 firmware; the removed host-forwarder implementation is not part of the product architecture. Hardware selection and a bench-tested acquisition driver are prerequisites before claiming wideband IQ/FFT support.
+1. Initialize and tune the ESP32's own RF receiver.
+2. Reserve the exact chip-specific SRAM region used by the internal sample-dump engine so the heap, task stacks, and static data cannot overlap it.
+3. Configure the chip-specific dump registers and SRAM ownership, capture a bounded IQ burst, and return memory ownership safely.
+4. Decode the captured I/Q words into signed complex samples and pass them to the transport-independent DSP pipeline.
+5. Run FFT, waterfall history, constellation, peak tracking, and signal measurements on the ESP32; serve results directly from the local dashboard.
+
+Classic ESP32, ESP32-S3, and ESP32-C3 have different memory maps, ownership registers, dump-control registers, and capture limits. They must have separate backends selected from the actual chip target. Snapshot capture is the baseline; continuous capture must only be enabled on a chip and memory layout that can sustain it without overrunning unread banks.
+
+The current firmware has restored the DSP interface and spectrum, waterfall, and constellation dashboard, but the native capture backend is not yet implemented or hardware-verified. The API reports capture inactive until actual samples are supplied. It must never show synthetic samples or samples forwarded by a separate computer as live device capture.
+
+The nRF24L01+ and CC1101 remain independent radio instruments. They contribute packet, channel-activity, and RSSI observations through their own drivers; they are not substitutes for the ESP32's raw-IQ receiver.
