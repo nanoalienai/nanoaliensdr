@@ -1,43 +1,52 @@
 # Board and wiring configuration
 
-NEXUS supports three PlatformIO processor targets, but a processor target does not identify the pinout of every carrier board.
+A PlatformIO processor target selects the ESP32 family, not the exact carrier-board layout. NEXUS reports the chip model, revision, flash size, PSRAM size, and CPU clock at runtime. Verify pin availability against the schematic for the physical board in hand.
 
-## nRF24L01+ connections
+## nRF24L01+ wiring
 
-| nRF24L01+ | ESP32 firmware |
-|---|---|
-| VCC | Regulated 3.3 V only |
-| GND | GND |
-| CE | NEXUS_NRF_CE (default placeholder GPIO 4) |
-| CSN / CS | NEXUS_NRF_CSN (default placeholder GPIO 5) |
-| SCK | Board SPI SCK, or NEXUS_SPI_SCK |
-| MISO | Board SPI MISO, or NEXUS_SPI_MISO |
-| MOSI | Board SPI MOSI, or NEXUS_SPI_MOSI |
+| Module pin | Classic ESP32 / ESP32-S3 | ESP32-C3 default |
+|---|---|---|
+| VCC | Regulated 3.3 V | Regulated 3.3 V |
+| GND | GND | GND |
+| CE | GPIO 4 | GPIO 10 |
+| CSN | GPIO 5 | GPIO 7 |
+| SCK | Board default SPI | GPIO 4 |
+| MISO | Board default SPI | GPIO 5 |
+| MOSI | Board default SPI | GPIO 6 |
 
-Do not assume GPIO 4/5 or default SPI pins are safe on every ESP32, S3, or C3 board. Check the board schematic and avoid flash, PSRAM, USB, strapping, and other reserved pins. Use short wires for initial tests. Place local decoupling at the module; PA/LNA variants can have higher current peaks than a bare nRF24 module.
+These are starting profiles, not universal pinout guarantees. ESP32-C3 defaults are selected in firmware to avoid colliding with the C3 SPI bus. For classic ESP32/S3, NEXUS uses the Arduino core's default SPI mapping unless all three `NEXUS_SPI_SCK`, `NEXUS_SPI_MISO`, and `NEXUS_SPI_MOSI` definitions are supplied.
 
-## PlatformIO overrides
+Use short wires for initial tests and local decoupling at the radio. PA/LNA nRF24 modules can have higher current peaks than bare modules; do not use an undersized 3.3 V regulator. Avoid pins reserved for flash, PSRAM, USB, strapping, or onboard peripherals.
 
-Add compile definitions under the specific environment in platformio.ini. Replace every placeholder with pins verified for your exact board:
+## PlatformIO pin overrides
 
-    [env:esp32s3]
-    platform = espressif32
-    board = esp32-s3-devkitc-1
-    build_flags =
-      -D NEXUS_NRF_CE=YOUR_CE_GPIO
-      -D NEXUS_NRF_CSN=YOUR_CSN_GPIO
-      -D NEXUS_SPI_SCK=YOUR_SCK_GPIO
-      -D NEXUS_SPI_MISO=YOUR_MISO_GPIO
-      -D NEXUS_SPI_MOSI=YOUR_MOSI_GPIO
+Example only; replace the placeholders with verified GPIO numbers for the actual board:
 
-The YOUR_*_GPIO values above are placeholders, not literal C++ constants. Remove the SPI overrides to use the board package's default SPI pins.
+```ini
+[env:esp32s3]
+platform = espressif32
+board = esp32-s3-devkitc-1
+build_flags =
+  -D NEXUS_NRF_CE=YOUR_CE_GPIO
+  -D NEXUS_NRF_CSN=YOUR_CSN_GPIO
+  -D NEXUS_SPI_SCK=YOUR_SCK_GPIO
+  -D NEXUS_SPI_MISO=YOUR_MISO_GPIO
+  -D NEXUS_SPI_MOSI=YOUR_MOSI_GPIO
+```
 
-## Module detection limits
+## CC1101 wiring
 
-The firmware checks whether the nRF24 responds on SPI. That detects a functioning radio IC, not the antenna type, RF front-end quality, module authenticity, or exact board wiring. Passive antennas do not identify themselves. Smart modules require a defined identification bus/protocol before automatic identification is possible.
+CC1101 is disabled by default. When enabling it, the firmware requires explicit definitions for all three pins and will fail compilation rather than guess:
 
-## CC1101 optional transceiver
+- `NEXUS_ENABLE_CC1101=1`
+- `NEXUS_CC1101_CS`
+- `NEXUS_CC1101_GDO0`
+- `NEXUS_CC1101_GDO2`
 
-The CC1101 adapter is disabled by default. Enabling it requires three compile-time pins for the exact carrier board; the firmware intentionally refuses to guess them. Define `NEXUS_ENABLE_CC1101=1`, `NEXUS_CC1101_CS`, `NEXUS_CC1101_GDO0`, and `NEXUS_CC1101_GDO2`. The CI-only `esp32dev_cc1101` environment uses GPIO 17/27/26 as a compile profile; confirm these are free on your specific ESP32-WROOM carrier before using that mapping on hardware.
+The `esp32dev_cc1101` CI environment uses GPIO 17/27/26 as a compile-only example for a classic ESP32-WROOM dev board. Do not assume those pins suit an S3 or C3. Confirm them against the board schematic.
 
-The current CC1101 profile is 433.92 MHz, RadioLib default 2-FSK packet configuration, up to 32 bytes, and a fixed 0 dBm output setting for bounded packet tests. Receive and transmit peers must use matching modulation, bitrate, deviation, and sync word. No direct-mode carrier or arbitrary waveform mode is exposed.
+The CC1101 test profile is fixed at 433.92 MHz, up to 32 payload bytes, and 0 dBm output. Radio peers must use matching modulation, bitrate, deviation, and sync word. The code does not expose direct carrier or arbitrary waveform transmission.
+
+## Detection limits
+
+nRF24 and CC1101 detection probes the configured SPI connections. It cannot infer unknown carrier-board routing or identify a passive antenna. ESP32 chip identity is available at runtime; carrier-board identity and pin routing require a known board profile, explicit configuration, or a smart accessory with an identification interface.
