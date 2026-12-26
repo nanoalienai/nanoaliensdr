@@ -8,7 +8,6 @@
 #include "radio/Nrf24Tx.h"
 #include "radio/Cc1101Adapter.h"
 #include "observe/LocalRadioScan.h"
-#include "signal/IqSpectrum.h"
 #include "security/TxPolicy.h"
 #include "security/TxProfileConfig.h"
 #include "security/TxRuntimeGuard.h"
@@ -64,9 +63,6 @@ static String cc1101LastRx="No CC1101 packet received";
 static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
-static IqSpectrum iqSpectrum;
-static uint64_t iqCenterFrequencyHz=0;
-static uint32_t iqSampleRate=250000;
 static bool nrfReady=false;
 static uint32_t txCount=0, txAcknowledged=0, txFailures=0, rxCount=0;
 #if NEXUS_ENABLE_CC1101
@@ -95,9 +91,6 @@ static void handleStatus() {
   d["nrf24"]["scan_capable"]=nrfReady;
   d["observatory"]["wifi_scan"]=true;
   d["observatory"]["ble_scan"]=true;
-  d["iq"]["udp_port"]=iqSpectrum.port();
-  d["iq"]["fft_size"]=IqSpectrum::N;
-  d["iq"]["frames"]=iqSpectrum.frames();
   #if NEXUS_ENABLE_CC1101
   d["cc1101"]["detected"]=cc1101Ready;
   d["cc1101"]["rx_count"]=cc1101RxCount;
@@ -109,7 +102,6 @@ static void handleStatus() {
   d["cc1101"]["detected"]=false;
   d["cc1101"]["tx_capable"]=false;
 #endif
-  d["rtl_sdr"]["tx_capable"]=false;
   d["tx"]["enabled"]=txPolicy.enabled() && nrfReady;
   d["tx"]["runtime_guard"]=true;
   d["tx"]["count"]=txCount;
@@ -192,42 +184,6 @@ static void handleBleScan() {
   collectBleObservations(devices);
   sendJson(200,out);
 }
-static void handleIqSpectrum() {
-  JsonDocument out;
-  out["ok"]=true; out["transport"]="UDP unsigned 8-bit interleaved IQ";
-  out["port"]=iqSpectrum.port(); out["fft_size"]=IqSpectrum::N;
-  out["center_frequency_hz"]=iqCenterFrequencyHz; out["sample_rate_hz"]=iqSampleRate;
-  out["frames"]=iqSpectrum.frames(); out["dropped"]=iqSpectrum.dropped();
-  JsonArray bins=out["bins"].to<JsonArray>();
-  for(uint16_t i=0;i<IqSpectrum::Bins;++i) bins.add(iqSpectrum.spectrum()[i]);
-  JsonArray waterfall=out["waterfall"].to<JsonArray>();
-  const uint8_t rows=iqSpectrum.rows();
-  const uint8_t first=rows>8?rows-8:0;
-  for(uint8_t r=first;r<rows;++r) {
-    JsonArray row=waterfall.add<JsonArray>();
-    const float* values=iqSpectrum.historyRow(r);
-    for(uint16_t i=0;i<IqSpectrum::Bins;++i) row.add(values[i]);
-  }
-  sendJson(200,out);
-}
-
-
-static void handleIqConfig() {
-  JsonDocument out;
-  if(!server.hasArg("plain")) { out["ok"]=false; out["error"]="Missing JSON body"; sendJson(400,out); return; }
-  JsonDocument in;
-  if(deserializeJson(in,server.arg("plain"))) { out["ok"]=false; out["error"]="Invalid JSON"; sendJson(400,out); return; }
-  const uint64_t center=in["center_frequency_hz"] | iqCenterFrequencyHz;
-  const uint32_t rate=in["sample_rate_hz"] | iqSampleRate;
-  if(rate<250000 || rate>1000000 || center>6000000000ULL) {
-    out["ok"]=false; out["error"]="Unsupported sample rate or center frequency"; sendJson(422,out); return;
-  }
-  iqCenterFrequencyHz=center; iqSampleRate=rate;
-  out["ok"]=true; out["center_frequency_hz"]=iqCenterFrequencyHz; out["sample_rate_hz"]=iqSampleRate;
-  sendJson(200,out);
-}
-
-
 #if NEXUS_ENABLE_CC1101
 static void handleCc1101Transmit() {
   JsonDocument out;
@@ -273,15 +229,12 @@ void setup(){
   server.on("/api/status",HTTP_GET,handleStatus);
   server.on("/api/observe/wifi",HTTP_GET,handleWifiScan);
   server.on("/api/observe/ble",HTTP_GET,handleBleScan);
-  server.on("/api/iq/spectrum",HTTP_GET,handleIqSpectrum);
-  server.on("/api/iq/config",HTTP_POST,handleIqConfig);
   server.on("/api/scan/nrf24",HTTP_GET,handleScan);
   server.on("/api/tx/packet",HTTP_POST,handleTransmit);
 #if NEXUS_ENABLE_CC1101
   server.on("/api/tx/cc1101/packet",HTTP_POST,handleCc1101Transmit);
 #endif
   server.onNotFound(handleNotFound);
-  iqSpectrum.begin(9000);
   NimBLEDevice::init("NEXUS-SDR");
   server.begin();
   Serial.printf("NEXUS SDR ready. LittleFS: %s. Join %s and open http://192.168.4.1\n",fsReady?"mounted":"unavailable",NEXUS_AP_SSID);
@@ -289,7 +242,6 @@ void setup(){
 }
 void loop(){
   server.handleClient();
-  iqSpectrum.poll();
 #if NEXUS_ENABLE_CC1101
   if(cc1101Ready) {
     uint8_t packet[64]{}; size_t length=0;
