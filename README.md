@@ -21,3 +21,11 @@ The native chip-specific capture driver is not yet implemented or hardware-verif
 
 The nRF24L01+ and CC1101 remain independent packet-radio instruments. Their channel activity and RSSI observations are not raw IQ and are not represented as the ESP32 receiver's spectrum.
 
+
+## Web flasher
+
+A browser-based flasher is defined in `webflasher/`. The GitHub Actions workflow `.github/workflows/webflasher.yml` builds the classic ESP32, ESP32-S3, ESP32-C3, and classic ESP32 + CC1101 firmware packages, then publishes the flasher and its prebuilt binaries to GitHub Pages. Once Pages deployment is enabled for the repository, open:
+
+`https://nanoalienai.github.io/nanoaliensdr/`
+
+Connect the board over USB, approve the browser serial-port prompt, and let the flasher detect the chip and choose its firmware. Each binary is SHA-256 verified before flashing. The first published package becomes available only after the firmware build workflow succeeds.
