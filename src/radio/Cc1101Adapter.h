@@ -7,12 +7,11 @@ namespace nexus {
 class Cc1101Adapter {
  public:
   Cc1101Adapter(uint8_t cs,uint8_t gdo0,uint8_t gdo2)
-    : module_(cs,gdo0,RADIOLIB_NC,gdo2), radio_(&module_) {}
+    : module_(cs,gdo0,RADIOLIB_NC,gdo2), radio_(&module_), moduleGdo0_(gdo0) {}
   bool begin(float frequencyMHz) {
     const int16_t state=radio_.begin(frequencyMHz);
     ready_=(state==RADIOLIB_ERR_NONE);
     if(ready_) {
-      radio_.setOutputPower(0);
       radio_.setDataShaping(RADIOLIB_SHAPING_0_5);
       radio_.setBitRate(4.8);
       radio_.setFrequencyDeviation(5.0);
