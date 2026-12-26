@@ -67,4 +67,4 @@ nRF24 test TX is fixed to channel 76 (2476 MHz), 250 kbps, minimum PA, auto-ack,
 
 ## Validation status
 
-The code and integration paths are committed, but no successful PlatformIO run or physical bench validation has yet been confirmed in this environment. The latest GitHub Actions jobs have remained queued, preventing confirmation of compiler output. Hardware-dependent items still requiring bench verification include actual SPI pin routing, nRF24/CC1101 packet interoperability, RF output level, Wi-Fi/BLE coexistence under load, and sustained RTL-SDR UDP throughput.
+The code and integration paths are committed, but no successful PlatformIO run or physical bench validation has yet been confirmed in this environment. An earlier GitHub Actions run remains queued, and no run is currently associated with the latest repository head, so compiler output for the current source is still unverified. Hardware-dependent items still requiring bench verification include actual SPI pin routing, nRF24/CC1101 packet interoperability, RF output level, Wi-Fi/BLE coexistence under load, and sustained RTL-SDR UDP throughput.
