@@ -15,6 +15,14 @@ class Cc1101Adapter {
     return radio_.startReceive()==RADIOLIB_ERR_NONE;
   }
   bool detected() const { return ready_; }
+  bool transmitTestPacket(const uint8_t* data,size_t length) {
+    if(!ready_ || !data || length==0 || length>32) return false;
+    radio_.standby();
+    radio_.setOutputPower(0);
+    const int16_t state=radio_.transmit(data,length);
+    radio_.startReceive();
+    return state==RADIOLIB_ERR_NONE;
+  }
   bool receive(uint8_t* data,size_t capacity,size_t& length) {
     length=0;
     if(!ready_ || !data || capacity==0 || !packetReady_) return false;
