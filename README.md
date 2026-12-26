@@ -56,7 +56,7 @@ The ESP32 is not a USB host for the RTL2832U dongle. Run RTL-SDR on a separate L
 ```sh
 rtl_sdr -f 100000000 -s 250000 -g 20 - | \
   python tools/rtl_sdr_udp.py 192.168.4.1 \
-  --center-frequency-hz 100000000 --sample-rate-hz 1024000
+  --center-frequency-hz 100000000 --sample-rate-hz 250000
 ```
 
 The bridge forwards 512-byte UDP datagrams, each containing 256 unsigned 8-bit interleaved I/Q pairs, to port 9000. The ESP32 removes DC offset, applies a Hann window, computes a full 256-point complex FFT, and stores up to 48 waterfall rows. The displayed magnitude is relative, not calibrated dBm. Effective bandwidth and sample rate depend on the external SDR and host bridge.
