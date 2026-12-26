@@ -16,6 +16,7 @@ class TxRuntimeGuard {
     tail_=(tail_+1)%Capacity;
     ++count_; used_+=airtimeUs; last_=now; hasLast_=true; why="reserved"; return true;
   }
+  void update() { prune(millis()); }
   uint64_t used() const { return used_; }
   uint8_t count() const { return count_; }
  private:
