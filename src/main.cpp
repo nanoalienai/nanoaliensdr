@@ -178,8 +178,15 @@ static void handleRadioDiagnostics() {
   out["nrf24"]["note"]="ACK confirms a compatible peer acknowledged the packet; it is not a calibrated antenna measurement.";
 #if NEXUS_ENABLE_CC1101
   out["cc1101"]["ready_at_boot"]=cc1101Ready;
-  out["cc1101"]["configured_frequency_mhz"]=433.92;
+  out["cc1101"]["configured_frequency_mhz"]=cc1101.configuredFrequencyMHz();
   out["cc1101"]["last_rssi_dbm"]=cc1101.rssi();
+  out["cc1101"]["last_driver_error"]=cc1101.lastError();
+  out["cc1101"]["tx_attempts"]=cc1101.txAttempts();
+  out["cc1101"]["tx_success"]=cc1101.txSuccess();
+  out["cc1101"]["tx_failures"]=cc1101.txFailures();
+  out["cc1101"]["rx_packets"]=cc1101.rxPackets();
+  out["cc1101"]["rx_failures"]=cc1101.rxFailures();
+  out["cc1101"]["malformed_rx"]=cc1101.malformedRx();
 #else
   out["cc1101"]["ready_at_boot"]=false;
   out["cc1101"]["reason"]="CC1101 disabled in this firmware profile";
