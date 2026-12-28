@@ -35,7 +35,7 @@ for env in ['esp32dev', 'esp32s3', 'esp32c3', 'esp32dev_cc1101']:
 for field in ['attempts', 'acknowledged', 'failures', 'airtime_reserved_us']:
     if f'"{field}"' not in main:
         raise SystemExit(f'Missing status telemetry field: {field}')
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/iq/spectrum', '/api/diagnostics/radios']:
     if route not in ui:
         raise SystemExit(f'Dashboard does not reference API route: {route}')
 if 'NEXUS_TX_MAX_DUTY_PERCENT' not in main or 'txRuntimeGuard.reserve(estimate,NEXUS_TX_MAX_DUTY_PERCENT' not in main:
