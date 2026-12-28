@@ -89,6 +89,22 @@ static uint32_t cc1101TxCount=0;
 #endif
 static String lastTx="No transmission attempted";
 static String lastRx="No packet received";
+static String experimentSessionId;
+
+static void journalRadioEvent(const char* kind,const char* note,const char* radio,float frequencyMHz,int channel,float rssiDbm,uint32_t txPackets,uint32_t rxPackets,uint32_t ackPackets) {
+  if(!experimentStoreReady) return;
+  JsonDocument input;
+  JsonObject telemetry=input["telemetry"].to<JsonObject>();
+  telemetry["radio"]=radio;
+  telemetry["session_id"]=experimentSessionId;
+  if(frequencyMHz>=0.0f) telemetry["frequency_mhz"]=frequencyMHz;
+  if(channel>=0) telemetry["channel"]=channel;
+  if(isfinite(rssiDbm) && rssiDbm>=-150.0f && rssiDbm<=20.0f) telemetry["rssi_dbm"]=rssiDbm;
+  telemetry["tx_packets"]=txPackets;
+  telemetry["rx_packets"]=rxPackets;
+  telemetry["ack_packets"]=ackPackets;
+  experimentStore.append(String(kind),String(note),&input);
+}
 
 static void sendJson(int code, JsonDocument& d) {
   String body; serializeJson(d,body); server.send(code,"application/json",body);
@@ -254,6 +270,7 @@ static void handleTransmit() {
   if(result.acknowledged)++txAcknowledged;
   if(!result.success)++txFailures;
   lastTx=result.message;
+  if(result.attempted) journalRadioEvent("radio_tx",result.message.c_str(),"nrf24",req.frequencyMHz,76,NAN,nrf24.txAttempts(),nrf24.rxPackets(),nrf24.txAcknowledged());
   out["ok"]=result.success;
   out["supported"]=result.supported;
   out["transmission_attempted"]=result.attempted;
@@ -293,6 +310,7 @@ static void handleCc1101Transmit() {
   }
   const bool ok=cc1101.transmitTestPacket(reinterpret_cast<const uint8_t*>(payload),len);
   if(ok) ++cc1101TxCount;
+  journalRadioEvent("radio_tx",ok?"CC1101 test packet sent":"CC1101 transmit failed","cc1101",cc1101.configuredFrequencyMHz(),-1,NAN,cc1101.txAttempts(),cc1101.rxPackets(),cc1101.txSuccess());
   out["ok"]=ok; out["transmission_attempted"]=true;
   out["frequency_mhz"]=433.92; out["power_dbm"]=0;
   out["message"]=ok?"CC1101 test packet sent":"CC1101 transmit error";
@@ -340,6 +358,8 @@ void setup(){
 #endif
   const bool fsReady=LittleFS.begin(true);
   experimentStoreReady=fsReady && experimentStore.begin();
+  char session[9]; snprintf(session,sizeof(session),"%08lX",static_cast<unsigned long>(ESP.getEfuseMac() & 0xFFFFFFFFUL));
+  experimentSessionId=session;
   nrfReady=nrf24.begin();
 #if NEXUS_ENABLE_CC1101
   cc1101Ready=cc1101.begin(433.92f);
@@ -377,6 +397,7 @@ void loop(){
       const char hex[]="0123456789ABCDEF";
       for(size_t i=0;i<length;++i) { value+=hex[packet[i]>>4]; value+=hex[packet[i]&0x0F]; }
       cc1101LastRx="HEX:"+value;
+      journalRadioEvent("radio_rx","CC1101 packet received","cc1101",cc1101.configuredFrequencyMHz(),-1,cc1101.rssi(),cc1101.txAttempts(),cc1101.rxPackets(),cc1101.txSuccess());
     }
   }
 #endif
@@ -395,6 +416,7 @@ void loop(){
         value="HEX:"+value;
       }
       lastRx=value.length()?value:"Empty packet";
+      journalRadioEvent("radio_rx","nRF24 packet received","nrf24",2476.0f,76,NAN,nrf24.txAttempts(),nrf24.rxPackets(),nrf24.txAcknowledged());
     }
   }
 }
