@@ -49,7 +49,7 @@ class ExperimentStore {
       if (!existing.seek(currentBytes - 1, SeekSet)) { existing.close(); return false; }
       const int lastByte = existing.read();
       if (lastByte < 0) { existing.close(); return false; }
-      needsSeparator = lastByte != '\\n';
+      needsSeparator = lastByte != '\n';
     }
     existing.close();
     if (currentBytes >= MaxBytes - 900) return false;
@@ -72,7 +72,7 @@ class ExperimentStore {
 
     File f = LittleFS.open(Path, FILE_APPEND);
     if (!f) return false;
-    if (needsSeparator && f.print('\\n') != 1) { f.close(); return false; }
+    if (needsSeparator && f.print('\n') != 1) { f.close(); return false; }
     const size_t written = f.print(line);
     f.flush();
     f.close();
