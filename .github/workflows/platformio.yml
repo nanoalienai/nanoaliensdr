@@ -95,7 +95,7 @@ jobs:
                   ("partitions.bin", 0x8000),
                   ("boot_app0.bin", 0xe000),
                   ("firmware.bin", 0x10000),
-                  ("littlefs.bin", 0x610000 if target == "esp32s3" else (0x1E0000 if target == "esp32c3" else 0x290000)),
+                  ("littlefs.bin", 0x610000 if target == "esp32s3" else 0x1E0000),
               ):
                   path = folder / name
                   if not path.exists():
