@@ -52,9 +52,15 @@ if 'WiFiUdp' in dsp or 'rtl_sdr' in ui:
     raise SystemExit('Host-fed IQ transport must not be part of the native IQ pipeline')
 if 'native_capture_backend_pending' not in main or 'const int16_t* iq' not in dsp:
     raise SystemExit('Native IQ API or frame-based DSP interface is missing')
-if r';\nel(' in ui or r'});\n' in ui:
+if r';
+el(' in ui or r'});
+' in ui:
     raise SystemExit('Dashboard contains escaped line separators that break JavaScript parsing')
-if 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note)' not in main:\n    raise SystemExit('Durable experiment journal is not connected to firmware APIs')\nif 'CRC32' not in main or 'crc32(' not in (ROOT / 'src/storage/ExperimentStore.h').read_text():\n    raise SystemExit('Experiment journal integrity checks are missing')\nif 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
+if 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note)' not in main:
+    raise SystemExit('Durable experiment journal is not connected to firmware APIs')
+if 'CRC32' not in main or 'crc32(' not in (ROOT / 'src/storage/ExperimentStore.h').read_text():
+    raise SystemExit('Experiment journal integrity checks are missing')
+if 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
     raise SystemExit('Carrier pin profile telemetry is missing')
 if 'NEXUS_NRF_SPI_SCK' not in main or 'nrfCarrierSpi.begin' not in main or 'radio_.begin(spi_)' not in driver:
     raise SystemExit('Dual-SPI carrier profile is not wired to the nRF24 driver')
