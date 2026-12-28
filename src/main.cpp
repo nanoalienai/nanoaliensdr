@@ -139,6 +139,12 @@ static void handleStatus() {
   d["cc1101"]["tx_count"]=cc1101TxCount;
   d["cc1101"]["last_rx"]=cc1101LastRx;
   d["cc1101"]["last_rssi_dbm"]=cc1101.rssi();
+  d["cc1101"]["tx_attempts"]=cc1101.txAttempts();
+  d["cc1101"]["tx_success"]=cc1101.txSuccess();
+  d["cc1101"]["tx_failures"]=cc1101.txFailures();
+  d["cc1101"]["rx_packets"]=cc1101.rxPackets();
+  d["cc1101"]["rx_failures"]=cc1101.rxFailures();
+  d["cc1101"]["malformed_rx"]=cc1101.malformedRx();
 #else
   d["cc1101"]["detected"]=false;
   d["cc1101"]["tx_capable"]=false;
