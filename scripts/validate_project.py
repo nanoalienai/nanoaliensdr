@@ -23,7 +23,7 @@ for header in re.findall(r'#include "([^"]+)"', main):
     if header.startswith(('radio/', 'security/', 'observe/', 'signal/')) and not (ROOT / 'src' / header).is_file():
         raise SystemExit(f'Unresolved project include: {header}')
 
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/tx/cc1101/packet', '/api/iq/spectrum']:
+for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/tx/cc1101/packet', '/api/iq/spectrum', '/api/diagnostics/radios']:
     if route not in main:
         raise SystemExit(f'Missing firmware route: {route}')
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
@@ -57,6 +57,8 @@ if 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
     raise SystemExit('Carrier pin profile telemetry is missing')
 if 'NEXUS_NRF_SPI_SCK' not in main or 'nrfCarrierSpi.begin' not in main or 'radio_.begin(spi_)' not in driver:
     raise SystemExit('Dual-SPI carrier profile is not wired to the nRF24 driver')
+if '/api/diagnostics/radios' not in main or 'selfTest(' not in driver:
+    raise SystemExit('Live radio register diagnostics are missing')
 if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
     raise SystemExit('Explicit nRF24 peer/antenna test is missing')
 for panel in ['spectrum', 'waterfall', 'constellation']:
