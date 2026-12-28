@@ -310,7 +310,7 @@ static void handleExperiments() {
     if (deserializeJson(in,server.arg("plain"))) { out["ok"]=false; out["error"]="Invalid JSON"; sendJson(400,out); return; }
     String kind=in["kind"] | "note";
     String note=in["note"] | "";
-    if (!experimentStore.append(kind,note)) { out["ok"]=false; out["error"]="Record rejected: check field lengths, journal capacity, and storage health"; sendJson(422,out); return; }
+    if (!experimentStore.append(kind,note,&in)) { out["ok"]=false; out["error"]="Record rejected: check field lengths, journal capacity, and storage health"; sendJson(422,out); return; }
     out["ok"]=true; out["sequence"]=experimentStore.lastSequence(); out["records"]=experimentStore.count();
     sendJson(201,out); return;
   }
