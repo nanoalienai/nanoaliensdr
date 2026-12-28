@@ -107,8 +107,8 @@ $("flash").addEventListener("click", async () => {
     $("result").textContent = "Package verified. Writing " + detected.label + " firmware…";
     await loader.writeFlash({
       fileArray: files,
-      flashMode: "dio",
-      flashFreq: "40m",
+      flashMode: "keep",
+      flashFreq: "keep",
       flashSize: selectedTarget.flashSize || "4MB",
       eraseAll: false,
       compress: true,
