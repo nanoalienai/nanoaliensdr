@@ -13,7 +13,7 @@ const targets = [
 
 async function loadManifest() {
   try {
-    const response = await fetch("./firmware/manifest.json", { cache: "no-store" });
+    const response = await fetch("../firmware/manifest.json", { cache: "no-store" });
     if (!response.ok) throw new Error("Firmware package is not published yet (HTTP " + response.status + ").");
     manifest = await response.json();
     const available = Object.keys(manifest.targets || {});
@@ -40,7 +40,7 @@ async function sha256Hex(bytes) {
 }
 
 async function fetchVerified(file) {
-  const response = await fetch("./firmware/" + file.path, { cache: "no-store" });
+  const response = await fetch("../firmware/" + file.path, { cache: "no-store" });
   if (!response.ok) throw new Error("Missing packaged image: " + file.path);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const actual = await sha256Hex(bytes);
