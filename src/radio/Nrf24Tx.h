@@ -45,6 +45,14 @@ class Nrf24Tx {
     radio_.startListening();
     return out;
   }
+  bool selfTest(uint8_t& channel,uint8_t& dataRate,uint8_t& paLevel) {
+    if(!ready_) return false;
+    const bool connected=radio_.isChipConnected();
+    channel=radio_.getChannel();
+    dataRate=static_cast<uint8_t>(radio_.getDataRate());
+    paLevel=static_cast<uint8_t>(radio_.getPALevel());
+    return connected && channel==76 && dataRate==static_cast<uint8_t>(RF24_250KBPS) && paLevel==static_cast<uint8_t>(RF24_PA_MIN);
+  }
   bool pollReceive(uint8_t* buffer,size_t capacity,size_t& length) {
     length=0;
     if(!ready_ || !radio_.available() || capacity<32) return false;
