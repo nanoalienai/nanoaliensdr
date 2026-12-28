@@ -43,7 +43,7 @@ CC1101 is disabled by default. When enabling it, the firmware requires explicit 
 - `NEXUS_CC1101_GDO0`
 - `NEXUS_CC1101_GDO2`
 
-The `esp32dev_cc1101` CI environment uses GPIO 17/27/26 as a compile-only example for a classic ESP32-WROOM dev board. Do not assume those pins suit an S3 or C3. Confirm them against the board schematic.
+The `esp32dev_cc1101` CI environment uses GPIO 17/27/26 as a compile-only example for a classic ESP32-WROOM dev board. The uploaded hardware photos show a WROOM-32E on an ESP32 + NRF24L01 carrier and a separate 433 MHz V2.0 module; the carrier's complete GPIO routing is not legible in the photos. Treat these values as provisional until continuity-tested against the carrier labels. Do not assume those pins suit another board. Confirm them against the board schematic.
 
 The CC1101 test profile is fixed at 433.92 MHz, up to 32 payload bytes, and 0 dBm output. Radio peers must use matching modulation, bitrate, deviation, and sync word. The code does not expose direct carrier or arbitrary waveform transmission.
 
