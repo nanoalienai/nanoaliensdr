@@ -64,6 +64,11 @@ for field in ['txAttempts()', 'txAcknowledged()', 'txNoAck()', 'rxPackets()', 'm
         raise SystemExit(f'Missing nRF24 traffic diagnostic: {field}')
 if 's.nrf24.tx_no_ack' not in ui or 's.nrf24.malformed_rx' not in ui:
     raise SystemExit('Dashboard does not expose nRF24 traffic diagnostics')
+for field in ['txAttempts()', 'txSuccess()', 'txFailures()', 'rxPackets()', 'rxFailures()', 'malformedRx()']:
+    if field not in cc or field not in main:
+        raise SystemExit(f'Missing CC1101 packet diagnostic: {field}')
+if 's.cc1101.tx_failures' not in ui:
+    raise SystemExit('Dashboard does not expose CC1101 TX health')
 if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
     raise SystemExit('Explicit nRF24 peer/antenna test is missing')
 for panel in ['spectrum', 'waterfall', 'constellation']:
