@@ -55,7 +55,7 @@ if r';\nel(' in ui or r'});\n' in ui:
     raise SystemExit('Dashboard contains escaped line separators that break JavaScript parsing')
 if 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
     raise SystemExit('Carrier pin profile telemetry is missing')
-if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
+if 'NEXUS_NRF_SPI_SCK' not in main or 'nrfCarrierSpi.begin' not in main or 'radio_.begin(spi_)' not in driver:\n    raise SystemExit('Dual-SPI carrier profile is not wired to the nRF24 driver')\nif 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
     raise SystemExit('Explicit nRF24 peer/antenna test is missing')
 for panel in ['spectrum', 'waterfall', 'constellation']:
     if f'id="{panel}"' not in ui:
