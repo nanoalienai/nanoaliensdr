@@ -75,6 +75,9 @@ if 'experimentload' not in ui or 'experimentsave' not in ui or '/api/experiments
     raise SystemExit('Experiment journal dashboard controls are missing')
 if 's.cc1101.tx_failures' not in ui:
     raise SystemExit('Dashboard does not expose CC1101 TX health')
+for token in ['journalRadioEvent(', '"radio_tx"', '"radio_rx"', '"session_id"', 'experimentSessionId']:
+    if token not in main:
+        raise SystemExit(f'Automatic radio event journaling is missing: {token}')
 if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
     raise SystemExit('Explicit nRF24 peer/antenna test is missing')
 for panel in ['spectrum', 'waterfall', 'constellation']:
