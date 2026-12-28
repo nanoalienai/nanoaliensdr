@@ -15,6 +15,7 @@ if missing:
 
 main = (ROOT / 'src/main.cpp').read_text()
 driver = (ROOT / 'src/radio/Nrf24Tx.h').read_text()
+cc = (ROOT / 'src/radio/Cc1101Adapter.h').read_text()
 ui = (ROOT / 'data/index.html').read_text()
 dsp = (ROOT / 'src/signal/IqSpectrum.h').read_text()
 config = (ROOT / 'platformio.ini').read_text()
