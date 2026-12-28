@@ -125,3 +125,48 @@ Do not build jamming, denial-of-service, unauthorized interception, credential c
 - Add common event schema, scheduler, experiment store, memory index and operator framework.
 - Add per-chain antenna/link test workflows and a unified system diagnostics report.
 - Correct all board-profile documentation and flasher descriptions so pin maps match the compiled image exactly.
+
+
+## 12. Elastic compute and remote inference
+
+NEXUS must not depend on the ESP32 alone for heavyweight reasoning. Use an elastic, local-first compute model:
+
+- **On-device control plane:** deterministic radio drivers, scheduling, safety policy, telemetry, compact rules, feature extraction, queue management, and immediate fault handling remain local. Radio control must continue safely if the network or model provider disappears.
+- **On-device lightweight intelligence:** bounded statistical analytics, threshold adaptation, change-point detection, small classifiers where RAM/PSRAM and latency permit, and retrieval over compact local experiment indexes.
+- **Remote inference plane:** when the ESP32 has authorized internet connectivity, it may call a user-configured LLM/API endpoint over authenticated HTTPS for planning, diagnostic interpretation, research synthesis, report generation, and update discovery. The remote model receives curated summaries and explicitly selected evidence, not unrestricted raw packet streams.
+- **Task broker:** each agent task declares deadline, estimated memory/compute, privacy class, network requirement, retry policy, and fallback. The broker chooses local deterministic execution, local lightweight inference, or remote LLM inference. If the connection drops, it queues eligible non-urgent work and continues essential local operation.
+- **Provider abstraction:** define a small provider interface for endpoint, model identifier, request limits, timeout, token budget, retry/backoff, and structured response validation. Do not hard-code one vendor. Support user-controlled API providers and an optional self-hosted endpoint.
+- **Data minimization:** send only the diagnostic bundle needed for the task. Default to aggregate measurements, configuration hashes, firmware identity and error traces. Redact credentials, network passwords, API keys, stable device identifiers and unrelated observations. Require explicit opt-in before uploading packet payloads or detailed identifiers.
+- **Secrets:** never embed API keys in public firmware, source code, LittleFS images, manifests, or browser JavaScript. Provision credentials through an authenticated local setup flow; store them in protected NVS where the target supports it, with secure boot/flash-encryption guidance. For deployments where device-side secret protection is insufficient, use a user-controlled relay that holds provider credentials.
+- **Budgeting:** enforce per-task token, byte, time and cost budgets; cache repeatable results; deduplicate identical requests; use compact JSON schemas; and require user approval for paid, destructive, or externally visible actions.
+- **No model authority over hardware:** LLM output is untrusted advisory input. Validate structured plans against a strict schema and deterministic capability/safety policy. A model cannot directly issue raw SPI writes, arbitrary GPIO changes, undocumented register sequences, or unrestricted RF transmission.
+
+The Wi-Fi station interface is the normal direct internet path on a classic ESP32-WROOM board. The onboard Bluetooth radio is not itself an internet connection; Bluetooth tethering would require a specifically implemented and supported network profile. nRF24 and CC1101 are not general IP uplinks. A phone hotspot, router, or supported external network modem may provide connectivity. Connectivity status must be shown independently from RF observation status.
+
+## 13. Durability, recovery, and lifecycle engineering
+
+Durability is a first-class requirement. The device should recover predictably from brownouts, watchdog resets, network loss, malformed API responses, full storage, radio faults and interrupted updates.
+
+- **Resilient boot:** validate configuration and filesystem metadata, initialize each subsystem independently, and enter a restricted recovery mode if a component repeatedly crashes. One failed radio must not prevent the dashboard or other radios from starting.
+- **Watchdogs and supervision:** use task watchdogs, bounded queues, operation deadlines, stack/high-water monitoring, heap/PSRAM watermarks, deadlock detection and a health supervisor. Never let an agent block a real-time radio service.
+- **Power integrity:** monitor brownout/reset reasons, avoid high-current radio TX during unstable supply, document antenna/module supply requirements, and expose power-related faults. Hardware power conditioning remains necessary; firmware cannot compensate for inadequate regulators or wiring.
+- **Storage endurance:** batch writes, use append-only records with bounded rotation, checksums and schema migrations, avoid writing every RSSI sample to flash, and maintain storage reserve thresholds. Export/backup and restore must be tested.
+- **Update safety:** use signed firmware manifests and image verification, HTTPS transport, version/board compatibility checks, staged OTA with rollback where partition layout permits, and a recovery flashing path. Do not install an update solely because an LLM recommends it. Require a trusted release signature and deterministic compatibility checks.
+- **Configuration safety:** keep known-good radio profiles, atomic config writes, validation and rollback. A bad pin map or invalid RF profile must not brick normal boot.
+- **Network resilience:** bounded exponential backoff with jitter, DNS/TLS failure reporting, request cancellation and no retry storms. The radio observatory remains useful without internet.
+- **Observability:** persistent fault codes, reset-cause history, task health, free heap/PSRAM, flash wear/storage use, last successful backup/update, and per-radio error counters. Include exportable support bundles with secrets removed.
+- **Physical lifecycle:** strain relief, enclosure/thermal design, antenna connector security, ESD protection, correct module voltage and clean power are part of a durable build, not optional accessories.
+
+A durability acceptance test should include repeated cold boots, forced power interruption during writes and updates, loss/recovery of internet, unavailable model APIs, full storage, one disconnected radio module, and sustained observation sessions. Record reset causes, data integrity, recovery time and resource headroom.
+
+## 14. Implementation sequence for elastic intelligence
+
+1. Implement the local task broker and typed agent job/result schemas before connecting an LLM.
+2. Add Wi-Fi station provisioning, connectivity state, DNS/TLS diagnostics and time synchronization without disrupting the device access point.
+3. Add one provider-neutral HTTPS inference client with strict timeouts, response-size limits, schema validation, token/cost budgets and secret-safe configuration.
+4. Add curated diagnostic bundles and an opt-in remote diagnostic workflow.
+5. Add offline task queues, local fallback policies, result caching and experiment-memory retrieval.
+6. Add signed release metadata, compatibility checks and rollback-safe OTA after validating the partition scheme on each target.
+7. Add long-duration soak and fault-injection tests to the CI/hardware validation plan.
+
+These services are architecture requirements until their code, tests and physical-device validation are complete. Remote inference is an accelerator and advisor, never a dependency for safe radio operation.
