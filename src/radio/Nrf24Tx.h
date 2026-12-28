@@ -95,5 +95,7 @@ class Nrf24Tx {
   RF24 radio_;
   SPIClass* spi_=nullptr;
   bool ready_=false;
+  uint32_t txAttempts_=0,txAcknowledged_=0,txNoAck_=0,rxPackets_=0,malformedRx_=0;
+  uint8_t lastRxPipe_=0xFF;
 };
 }
