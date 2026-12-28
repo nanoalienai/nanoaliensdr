@@ -109,9 +109,15 @@ static void handleStatus() {
   d["nrf24"]["scan_capable"]=nrfReady;
   d["nrf24"]["pins"]["ce"]=NEXUS_NRF_CE;
   d["nrf24"]["pins"]["csn"]=NEXUS_NRF_CSN;
+  #if NEXUS_ENABLE_CC1101
+  d["nrf24"]["pins"]["sck"]=NEXUS_NRF_SPI_SCK;
+  d["nrf24"]["pins"]["miso"]=NEXUS_NRF_SPI_MISO;
+  d["nrf24"]["pins"]["mosi"]=NEXUS_NRF_SPI_MOSI;
+#else
   d["nrf24"]["pins"]["sck"]=NEXUS_SPI_SCK;
   d["nrf24"]["pins"]["miso"]=NEXUS_SPI_MISO;
   d["nrf24"]["pins"]["mosi"]=NEXUS_SPI_MOSI;
+#endif
   d["observatory"]["wifi_scan"]=true;
   d["observatory"]["ble_scan"]=true;
   d["iq"]["source"]="ESP32 internal RF receiver";
@@ -243,7 +249,11 @@ static void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not fo
 void setup(){
   Serial.begin(115200);
 #if defined(NEXUS_SPI_SCK) && defined(NEXUS_SPI_MISO) && defined(NEXUS_SPI_MOSI)
-  SPI.begin(NEXUS_SPI_SCK,NEXUS_SPI_MISO,NEXUS_SPI_MOSI,NEXUS_CC1101_CS);
+  #if NEXUS_ENABLE_CC1101
+    SPI.begin(NEXUS_SPI_SCK,NEXUS_SPI_MISO,NEXUS_SPI_MOSI,NEXUS_CC1101_CS);
+  #else
+    SPI.begin(NEXUS_SPI_SCK,NEXUS_SPI_MISO,NEXUS_SPI_MOSI,NEXUS_NRF_CSN);
+  #endif
 #else
   SPI.begin();
 #endif
