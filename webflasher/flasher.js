@@ -1,4 +1,5 @@
 import { ESPLoader, Transport } from "https://esm.sh/esptool-js@0.8.0?bundle";
+import { serial as usbSerial } from "https://esm.sh/@cmuav/web-serial-polyfill@1.2.0?bundle";
 
 const $ = id => document.getElementById(id);
 const log = message => { $("log").textContent += "\n" + message; $("log").scrollTop = $("log").scrollHeight; };
@@ -51,16 +52,12 @@ async function fetchVerified(file) {
 $("connect").addEventListener("click", async () => {
   $("connect").disabled = true;
   try {
-    if (!manifest) await loadManifest();
-    if (!manifest) throw new Error("Firmware manifest unavailable.");
-    serialApi = navigator.serial || null;
-    if (!serialApi && navigator.usb) {
-      const polyfill = await import("https://esm.sh/@cmuav/web-serial-polyfill@1.2.0?bundle");
-      serialApi = polyfill.serial;
-      log("Using Android WebUSB serial compatibility layer.");
-    }
+    if (!manifest) throw new Error("Firmware package is still loading or unavailable. Wait for the package status, then retry.");
+    serialApi = navigator.serial || (navigator.usb ? usbSerial : null);
     if (!serialApi) throw new Error("No compatible Web Serial or WebUSB serial interface is available in this browser.");
-    port = await serialApi.requestPort();
+    if (!navigator.serial) log("Using Android WebUSB serial compatibility layer.");
+    const portRequest = serialApi.requestPort();
+    port = await portRequest;
     transport = new Transport(port, true);
     loader = new ESPLoader({
       transport,
