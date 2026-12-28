@@ -3,7 +3,8 @@
 #include <RadioLib.h>
 
 namespace nexus {
-static volatile bool cc1101PacketReadyFlag=false;
+static DRAM_ATTR volatile bool cc1101PacketReadyFlag=false;
+static void IRAM_ATTR nexusCc1101OnPacket() { cc1101PacketReadyFlag=true; }
 class Cc1101Adapter {
  public:
   Cc1101Adapter(uint8_t cs,uint8_t gdo0,uint8_t gdo2)
@@ -12,7 +13,7 @@ class Cc1101Adapter {
     const int16_t state=radio_.begin(frequencyMHz);
     ready_=(state==RADIOLIB_ERR_NONE);
     if(!ready_) return false;
-    radio_.setGdo0Action(onPacket, RISING);
+    radio_.setGdo0Action(nexusCc1101OnPacket, RISING);
     return radio_.startReceive()==RADIOLIB_ERR_NONE;
   }
   bool detected() const { return ready_; }
@@ -46,6 +47,5 @@ class Cc1101Adapter {
   CC1101 radio_;
   bool ready_=false;
   float lastRssi_=-127.0f;
-  static void IRAM_ATTR onPacket() { cc1101PacketReadyFlag=true; }
 };
 }
