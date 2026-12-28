@@ -107,6 +107,12 @@ static void handleStatus() {
   d["nrf24"]["tx_capable"]=nrfReady;
   d["nrf24"]["rx_capable"]=nrfReady;
   d["nrf24"]["scan_capable"]=nrfReady;
+  d["nrf24"]["tx_attempts"]=nrf24.txAttempts();
+  d["nrf24"]["tx_acknowledged"]=nrf24.txAcknowledged();
+  d["nrf24"]["tx_no_ack"]=nrf24.txNoAck();
+  d["nrf24"]["rx_packets"]=nrf24.rxPackets();
+  d["nrf24"]["malformed_rx"]=nrf24.malformedRx();
+  d["nrf24"]["last_rx_pipe"]=nrf24.lastRxPipe();
   d["nrf24"]["pins"]["ce"]=NEXUS_NRF_CE;
   d["nrf24"]["pins"]["csn"]=NEXUS_NRF_CSN;
   #if NEXUS_ENABLE_CC1101
@@ -163,6 +169,13 @@ static void handleRadioDiagnostics() {
   out["nrf24"]["expected_channel"]=76;
   out["nrf24"]["expected_data_rate"]="250 kbps";
   out["nrf24"]["expected_pa_level"]="minimum";
+  out["nrf24"]["tx_attempts"]=nrf24.txAttempts();
+  out["nrf24"]["tx_acknowledged"]=nrf24.txAcknowledged();
+  out["nrf24"]["tx_no_ack"]=nrf24.txNoAck();
+  out["nrf24"]["rx_packets"]=nrf24.rxPackets();
+  out["nrf24"]["malformed_rx"]=nrf24.malformedRx();
+  out["nrf24"]["last_rx_pipe"]=nrf24.lastRxPipe();
+  out["nrf24"]["note"]="ACK confirms a compatible peer acknowledged the packet; it is not a calibrated antenna measurement.";
 #if NEXUS_ENABLE_CC1101
   out["cc1101"]["ready_at_boot"]=cc1101Ready;
   out["cc1101"]["configured_frequency_mhz"]=433.92;
