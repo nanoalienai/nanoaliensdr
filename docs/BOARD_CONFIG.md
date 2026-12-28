@@ -43,7 +43,7 @@ CC1101 is disabled by default. When enabling it, the firmware requires explicit 
 - `NEXUS_CC1101_GDO0`
 - `NEXUS_CC1101_GDO2`
 
-The `esp32dev_cc1101` CI environment uses GPIO 17/27/26 as a compile-only example for a classic ESP32-WROOM dev board. The uploaded hardware photos show a WROOM-32E on an ESP32 + NRF24L01 carrier and a separate 433 MHz V2.0 module; the carrier's complete GPIO routing is not legible in the photos. Treat these values as provisional until continuity-tested against the carrier labels. Do not assume those pins suit another board. Confirm them against the board schematic.
+The pictured ESP32 + NRF24L01 dual-socket carrier matches a published pin map: left socket CSN=15, MOSI=13, SCK=14, MISO=12, CE=16; right socket CSN=5, MOSI=23, SCK=18, MISO=19, CE=4. The NEXUS `esp32dev_cc1101` profile assigns the nRF24 to the left socket and the CC1101 to the right socket. These are separate SPI buses: nRF24 uses HSPI (SCK=14, MISO=12, MOSI=13); CC1101 uses VSPI (SCK=18, MISO=19, MOSI=23). The right socket's IRQ line maps to GPIO2 (CC1101 GDO0) and its CE line maps to GPIO4 (CC1101 GDO2); CSN is GPIO5. The nRF24 left-socket IRQ is unused. This profile assumes the module pin order aligns with the carrier's printed 2x4 socket labels. Confirm orientation and continuity before applying power; do not force a module into a reversed socket. If the CC1101 is not in the right socket, this profile does not apply.
 
 The CC1101 test profile is fixed at 433.92 MHz, up to 32 payload bytes, and 0 dBm output. Radio peers must use matching modulation, bitrate, deviation, and sync word. The code does not expose direct carrier or arbitrary waveform transmission.
 
