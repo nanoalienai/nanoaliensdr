@@ -13,6 +13,10 @@ NEXUS is an ESP32-hosted modular radio observatory and controlled packet-test pl
 - Restored on-device IQ DSP interface and spectrum, waterfall, and constellation visualizations.
 - Shared TX airtime accounting, fixed test profiles, API telemetry, static integration checks, and CI build matrix.
 
+## RF fabric and agent architecture
+
+The target system architecture is documented in [RF Fabric, Agent Runtime, and Knowledge Architecture](docs/architecture/RF_FABRIC_AND_AGENT_RUNTIME.md). It defines the ESP32 shared Wi-Fi/BLE RF chain, independent nRF24 and CC1101 chains, array scheduling, per-chain antenna diagnostics, agent operators, tiered virtual memory, data provenance, and implementation gaps. It is an architecture target; it does not imply that pending hardware drivers or agent services are already implemented.
+
 ## Native ESP32 RF capture
 
 NEXUS is intended to use the ESP32's own RF front end and on-chip sample-dump path as its primary 2.4 GHz IQ source. No external RTL-SDR or computer-side IQ forwarder is part of the architecture. The dashboard retains spectrum, waterfall, and constellation views. The DSP pipeline accepts signed I/Q frames directly from a native capture driver and is independent of transport.
@@ -20,7 +24,6 @@ NEXUS is intended to use the ESP32's own RF front end and on-chip sample-dump pa
 The native chip-specific capture driver is not yet implemented or hardware-verified. The API therefore reports capture inactive until real samples are supplied. Classic ESP32, ESP32-S3, and ESP32-C3 require separate handling for capture registers, reserved SRAM, memory ownership, PHY setup, and capture timing. Do not claim continuous gap-free capture on targets that only support burst snapshots.
 
 The nRF24L01+ and CC1101 remain independent packet-radio instruments. Their channel activity and RSSI observations are not raw IQ and are not represented as the ESP32 receiver's spectrum.
-
 
 ## Web flasher
 
