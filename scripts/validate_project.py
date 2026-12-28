@@ -53,9 +53,9 @@ if 'WiFiUdp' in dsp or 'rtl_sdr' in ui:
 if 'native_capture_backend_pending' not in main or 'const int16_t* iq' not in dsp:
     raise SystemExit('Native IQ API or frame-based DSP interface is missing')
 # Dashboard JavaScript syntax is checked by the browser-side integration workflow.
-if 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note)' not in main:
+if 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note,&in)' not in main:
     raise SystemExit('Durable experiment journal is not connected to firmware APIs')
-if 'CRC32' not in main or 'crc32(' not in (ROOT / 'src/storage/ExperimentStore.h').read_text():
+if 'CRC32' not in main or 'crc32(' not in (ROOT / 'src/storage/ExperimentStore.h').read_text() or 'telemetry' not in (ROOT / 'src/storage/ExperimentStore.h').read_text():
     raise SystemExit('Experiment journal integrity checks are missing')
 if 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
     raise SystemExit('Carrier pin profile telemetry is missing')
