@@ -51,11 +51,15 @@ if 'WiFiUdp' in dsp or 'rtl_sdr' in ui:
     raise SystemExit('Host-fed IQ transport must not be part of the native IQ pipeline')
 if 'native_capture_backend_pending' not in main or 'const int16_t* iq' not in dsp:
     raise SystemExit('Native IQ API or frame-based DSP interface is missing')
-if r';\nel(' in ui or r'});\n' in ui:
+if r';
+el(' in ui or r'});
+' in ui:
     raise SystemExit('Dashboard contains escaped line separators that break JavaScript parsing')
 if 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
     raise SystemExit('Carrier pin profile telemetry is missing')
-if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:\n    raise SystemExit('Explicit nRF24 peer/antenna test is missing')\nfor panel in ['spectrum', 'waterfall', 'constellation']:
+if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
+    raise SystemExit('Explicit nRF24 peer/antenna test is missing')
+for panel in ['spectrum', 'waterfall', 'constellation']:
     if f'id="{panel}"' not in ui:
         raise SystemExit(f'Missing restored visualization: {panel}')
 print('NEXUS static integration checks passed.')
