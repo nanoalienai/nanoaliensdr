@@ -9,6 +9,7 @@
 #include "radio/Cc1101Adapter.h"
 #include "observe/LocalRadioScan.h"
 #include "signal/IqSpectrum.h"
+#include "storage/ExperimentStore.h"
 #include "security/TxPolicy.h"
 #include "security/TxProfileConfig.h"
 #include "security/TxRuntimeGuard.h"
@@ -77,6 +78,8 @@ static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN, &nrfCarrierSpi);
 static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
 #endif
 static IqSpectrum iqSpectrum;
+static ExperimentStore experimentStore;
+static bool experimentStoreReady=false;
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
 static bool nrfReady=false;
@@ -103,6 +106,9 @@ static void handleStatus() {
   d["board"]["carrier_profile"]="ESP32 + nRF24L01 carrier (SPI profile)";
   d["board"]["pin_profile"]="build-configurable; verify carrier trace routing before first power-on";
   d["mode"]="bidirectional-radio-lab";
+  d["experiments"]["store_ready"]=experimentStoreReady;
+  d["experiments"]["records"]=experimentStore.count();
+  d["experiments"]["last_sequence"]=experimentStore.lastSequence();
   d["nrf24"]["detected"]=nrfReady;
   d["nrf24"]["tx_capable"]=nrfReady;
   d["nrf24"]["rx_capable"]=nrfReady;
@@ -295,6 +301,27 @@ static void handleCc1101Transmit() {
 #endif
 
 static void handleIqSpectrum(){JsonDocument out;out["ok"]=true;out["source"]="ESP32 internal RF receiver";out["capture_active"]=false;out["state"]="native_capture_backend_pending";out["fft_size"]=IqSpectrum::N;out["frames"]=iqSpectrum.frames();out["center_frequency_hz"]=iqSpectrum.centerHz();out["sample_rate_hz"]=iqSpectrum.rateHz();JsonArray bins=out["bins"].to<JsonArray>();for(uint16_t i=0;i<IqSpectrum::Bins;++i)bins.add(iqSpectrum.bins()[i]);JsonArray waterfall=out["waterfall"].to<JsonArray>();for(uint8_t r=0;r<iqSpectrum.rows();++r){JsonArray row=waterfall.add<JsonArray>();const float*v=iqSpectrum.historyRow(r);for(uint16_t i=0;i<IqSpectrum::Bins;++i)row.add(v[i]);}JsonObject c=out["constellation"].to<JsonObject>();JsonArray ci=c["i"].to<JsonArray>(),cq=c["q"].to<JsonArray>();for(uint16_t i=0;i<IqSpectrum::ConstellationPoints;++i){ci.add(iqSpectrum.constellationI()[i]);cq.add(iqSpectrum.constellationQ()[i]);}sendJson(200,out);}
+static void handleExperiments() {
+  JsonDocument out;
+  if (!experimentStoreReady) { out["ok"]=false; out["error"]="Experiment journal unavailable"; sendJson(503,out); return; }
+  if (server.method()==HTTP_POST) {
+    if (!server.hasArg("plain")) { out["ok"]=false; out["error"]="Missing JSON body"; sendJson(400,out); return; }
+    JsonDocument in;
+    if (deserializeJson(in,server.arg("plain"))) { out["ok"]=false; out["error"]="Invalid JSON"; sendJson(400,out); return; }
+    String kind=in["kind"] | "note";
+    String note=in["note"] | "";
+    if (!experimentStore.append(kind,note)) { out["ok"]=false; out["error"]="Record rejected: check field lengths, journal capacity, and storage health"; sendJson(422,out); return; }
+    out["ok"]=true; out["sequence"]=experimentStore.lastSequence(); out["records"]=experimentStore.count();
+    sendJson(201,out); return;
+  }
+  String query=server.hasArg("q")?server.arg("q"):"";
+  if(query.length()>48) query.remove(48);
+  out["ok"]=true; out["schema"]=1; out["records_total"]=experimentStore.count();
+  out["last_sequence"]=experimentStore.lastSequence(); out["integrity"]="CRC32 per record; invalid/truncated lines skipped";
+  JsonArray records=out["records"].to<JsonArray>();
+  experimentStore.read(records,query);
+  sendJson(200,out);
+}
 static void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not found");}
 
 void setup(){
@@ -312,6 +339,7 @@ void setup(){
   nrfCarrierSpi.begin(NEXUS_NRF_SPI_SCK,NEXUS_NRF_SPI_MISO,NEXUS_NRF_SPI_MOSI,NEXUS_NRF_CSN);
 #endif
   const bool fsReady=LittleFS.begin(true);
+  experimentStoreReady=fsReady && experimentStore.begin();
   nrfReady=nrf24.begin();
 #if NEXUS_ENABLE_CC1101
   cc1101Ready=cc1101.begin(433.92f);
@@ -321,6 +349,8 @@ void setup(){
   WiFi.softAP(NEXUS_AP_SSID,NEXUS_AP_PASSWORD);
   server.serveStatic("/",LittleFS,"/index.html");
   server.on("/api/status",HTTP_GET,handleStatus);
+  server.on("/api/experiments",HTTP_GET,handleExperiments);
+  server.on("/api/experiments",HTTP_POST,handleExperiments);
   server.on("/api/observe/wifi",HTTP_GET,handleWifiScan);
   server.on("/api/observe/ble",HTTP_GET,handleBleScan);
   server.on("/api/iq/spectrum",HTTP_GET,handleIqSpectrum);
