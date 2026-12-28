@@ -150,6 +150,31 @@ static void handleStatus() {
   d["rx"]["last"]=lastRx;
   sendJson(200,d);
 }
+static void handleRadioDiagnostics() {
+  JsonDocument out;
+  uint8_t channel=0, dataRate=0, paLevel=0;
+  const bool nrfOk=nrf24.selfTest(channel,dataRate,paLevel);
+  out["ok"]=nrfOk;
+  out["nrf24"]["ready_at_boot"]=nrfReady;
+  out["nrf24"]["register_self_test"]=nrfOk;
+  out["nrf24"]["channel"]=channel;
+  out["nrf24"]["data_rate_code"]=dataRate;
+  out["nrf24"]["pa_level_code"]=paLevel;
+  out["nrf24"]["expected_channel"]=76;
+  out["nrf24"]["expected_data_rate"]="250 kbps";
+  out["nrf24"]["expected_pa_level"]="minimum";
+#if NEXUS_ENABLE_CC1101
+  out["cc1101"]["ready_at_boot"]=cc1101Ready;
+  out["cc1101"]["configured_frequency_mhz"]=433.92;
+  out["cc1101"]["last_rssi_dbm"]=cc1101.rssi();
+#else
+  out["cc1101"]["ready_at_boot"]=false;
+  out["cc1101"]["reason"]="CC1101 disabled in this firmware profile";
+#endif
+  out["note"]="A radio register self-test validates chip communication and configured mode; it does not measure antenna matching, gain, or radiated power.";
+  sendJson(nrfOk?200:503,out);
+}
+
 static void handleScan() {
   JsonDocument out;
   if(!nrfReady){out["ok"]=false;out["error"]="nRF24 radio not detected";sendJson(503,out);return;}
@@ -274,6 +299,7 @@ void setup(){
   server.on("/api/observe/ble",HTTP_GET,handleBleScan);
   server.on("/api/iq/spectrum",HTTP_GET,handleIqSpectrum);
   server.on("/api/scan/nrf24",HTTP_GET,handleScan);
+  server.on("/api/diagnostics/radios",HTTP_GET,handleRadioDiagnostics);
   server.on("/api/tx/packet",HTTP_POST,handleTransmit);
 #if NEXUS_ENABLE_CC1101
   server.on("/api/tx/cc1101/packet",HTTP_POST,handleCc1101Transmit);
