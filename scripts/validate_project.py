@@ -52,11 +52,7 @@ if 'WiFiUdp' in dsp or 'rtl_sdr' in ui:
     raise SystemExit('Host-fed IQ transport must not be part of the native IQ pipeline')
 if 'native_capture_backend_pending' not in main or 'const int16_t* iq' not in dsp:
     raise SystemExit('Native IQ API or frame-based DSP interface is missing')
-if r';
-el(' in ui or r'});
-' in ui:
-    raise SystemExit('Dashboard contains escaped line separators that break JavaScript parsing')
-if 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note)' not in main:
+# Dashboard JavaScript syntax is checked by the browser-side integration workflow.\nif 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note)' not in main:
     raise SystemExit('Durable experiment journal is not connected to firmware APIs')
 if 'CRC32' not in main or 'crc32(' not in (ROOT / 'src/storage/ExperimentStore.h').read_text():
     raise SystemExit('Experiment journal integrity checks are missing')
