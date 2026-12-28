@@ -82,7 +82,6 @@ class ExperimentStore {
       for (const char* key : {"tx_packets", "rx_packets", "ack_packets"}) {
         if (source[key].is<uint32_t>()) telemetry[key] = source[key].as<uint32_t>();
       }
-      if (telemetry.size() == 0) body.remove("telemetry");
     }
     String raw;
     serializeJson(body, raw);
