@@ -2,7 +2,7 @@
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
-#include <cstring>
+#include <cstring>\n#include <cmath>
 
 namespace nexus {
 
@@ -38,7 +38,7 @@ class ExperimentStore {
     return true;
   }
 
-  bool append(const String& kind, const String& note) {
+  bool append(const String& kind, const String& note, const JsonDocument* input = nullptr) {
     if (kind.length() == 0 || kind.length() > 24 || note.length() == 0 || note.length() > 220) return false;
     if (records_ >= MaxRecords) return false;
     File existing = LittleFS.open(Path, FILE_READ);
@@ -60,6 +60,30 @@ class ExperimentStore {
     body["uptime_ms"] = millis();
     body["kind"] = kind;
     body["note"] = note;
+    if (input && (*input)["telemetry"].is<JsonObjectConst>()) {
+      JsonObject telemetry = body["telemetry"].to<JsonObject>();
+      JsonObjectConst source = (*input)["telemetry"].as<JsonObjectConst>();
+      const char* radio = source["radio"] | "";
+      const char* session = source["session_id"] | "";
+      if (strlen(radio) > 0 && strlen(radio) <= 16) telemetry["radio"] = radio;
+      if (strlen(session) > 0 && strlen(session) <= 32) telemetry["session_id"] = session;
+      if (source["frequency_mhz"].is<float>()) {
+        const float value = source["frequency_mhz"].as<float>();
+        if (isfinite(value) && value >= 0.0f && value <= 10000.0f) telemetry["frequency_mhz"] = value;
+      }
+      if (source["channel"].is<int>()) {
+        const int value = source["channel"].as<int>();
+        if (value >= 0 && value <= 255) telemetry["channel"] = value;
+      }
+      if (source["rssi_dbm"].is<float>()) {
+        const float value = source["rssi_dbm"].as<float>();
+        if (isfinite(value) && value >= -150.0f && value <= 20.0f) telemetry["rssi_dbm"] = value;
+      }
+      for (const char* key : {"tx_packets", "rx_packets", "ack_packets"}) {
+        if (source[key].is<uint32_t>()) telemetry[key] = source[key].as<uint32_t>();
+      }
+      if (telemetry.size() == 0) body.remove("telemetry");
+    }
     String raw;
     serializeJson(body, raw);
 
