@@ -39,7 +39,9 @@ class Nrf24Tx {
     radio_.setDataRate(RF24_250KBPS);
     radio_.setPALevel(RF24_PA_MIN);
     out.attempted=true;
+    ++txAttempts_;
     out.acknowledged=radio_.write(data,static_cast<uint8_t>(len));
+    if(out.acknowledged) ++txAcknowledged_; else ++txNoAck_;
     out.success=out.acknowledged;
     out.message=out.acknowledged?"Peer acknowledged packet":"Packet attempted; no peer ACK";
     radio_.startListening();
@@ -56,12 +58,23 @@ class Nrf24Tx {
   bool pollReceive(uint8_t* buffer,size_t capacity,size_t& length) {
     length=0;
     if(!ready_ || !radio_.available() || capacity<32) return false;
+    uint8_t pipe=0;
+    radio_.available(&pipe);
     const uint8_t payloadSize=radio_.getDynamicPayloadSize();
-    if(payloadSize==0 || payloadSize>32) { radio_.flush_rx(); return false; }
+    if(payloadSize==0 || payloadSize>32) { radio_.flush_rx(); ++malformedRx_; return false; }
     radio_.read(buffer,payloadSize);
     length=payloadSize;
+    ++rxPackets_;
+    lastRxPipe_=pipe;
     return true;
   }
+  uint32_t txAttempts() const { return txAttempts_; }
+  uint32_t txAcknowledged() const { return txAcknowledged_; }
+  uint32_t txNoAck() const { return txNoAck_; }
+  uint32_t rxPackets() const { return rxPackets_; }
+  uint32_t malformedRx() const { return malformedRx_; }
+  uint8_t lastRxPipe() const { return lastRxPipe_; }
+  bool ready() const { return ready_; }
   bool scanActivity(uint8_t* activity,size_t count) {
     if(!ready_ || activity==nullptr || count<126) return false;
     radio_.stopListening();
