@@ -12,7 +12,7 @@ class Cc1101Adapter {
     const int16_t state=radio_.begin(frequencyMHz);
     ready_=(state==RADIOLIB_ERR_NONE);
     if(!ready_) return false;
-    radio_.setIrqAction(onPacket);
+    radio_.setGdo0Action(onPacket, RISING);
     return radio_.startReceive()==RADIOLIB_ERR_NONE;
   }
   bool detected() const { return ready_; }
