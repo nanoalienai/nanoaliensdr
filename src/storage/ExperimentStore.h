@@ -2,7 +2,8 @@
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
-#include <cstring>\n#include <cmath>
+#include <cstring>
+#include <cmath>
 
 namespace nexus {
 
