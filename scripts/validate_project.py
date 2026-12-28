@@ -7,7 +7,7 @@ required = [
     'platformio.ini', 'src/main.cpp', 'src/radio/Nrf24Tx.h',
     'src/security/TxPolicy.h', 'src/security/TxRuntimeGuard.h',
     'src/security/TxProfileConfig.h', 'src/radio/Cc1101Adapter.h',
-    'src/observe/LocalRadioScan.h', 'src/signal/IqSpectrum.h', 'data/index.html',
+    'src/observe/LocalRadioScan.h', 'src/signal/IqSpectrum.h', 'src/storage/ExperimentStore.h', 'data/index.html',
 ]
 missing = [p for p in required if not (ROOT / p).is_file()]
 if missing:
@@ -24,7 +24,7 @@ for header in re.findall(r'#include "([^"]+)"', main):
     if header.startswith(('radio/', 'security/', 'observe/', 'signal/')) and not (ROOT / 'src' / header).is_file():
         raise SystemExit(f'Unresolved project include: {header}')
 
-for route in ['/api/status', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/tx/cc1101/packet', '/api/iq/spectrum', '/api/diagnostics/radios']:
+for route in ['/api/status', '/api/experiments', '/api/scan/nrf24', '/api/tx/packet', '/api/observe/wifi', '/api/observe/ble', '/api/tx/cc1101/packet', '/api/iq/spectrum', '/api/diagnostics/radios']:
     if route not in main:
         raise SystemExit(f'Missing firmware route: {route}')
 for method in ['begin()', 'send(', 'pollReceive(', 'scanActivity(']:
@@ -54,7 +54,7 @@ if 'native_capture_backend_pending' not in main or 'const int16_t* iq' not in ds
     raise SystemExit('Native IQ API or frame-based DSP interface is missing')
 if r';\nel(' in ui or r'});\n' in ui:
     raise SystemExit('Dashboard contains escaped line separators that break JavaScript parsing')
-if 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
+if 'ExperimentStore' not in main or 'experimentStore.begin()' not in main or 'experimentStore.append(kind,note)' not in main:\n    raise SystemExit('Durable experiment journal is not connected to firmware APIs')\nif 'CRC32' not in main or 'crc32(' not in (ROOT / 'src/storage/ExperimentStore.h').read_text():\n    raise SystemExit('Experiment journal integrity checks are missing')\nif 'NEXUS_SPI_SCK' not in main or 'carrier_profile' not in main:
     raise SystemExit('Carrier pin profile telemetry is missing')
 if 'NEXUS_NRF_SPI_SCK' not in main or 'nrfCarrierSpi.begin' not in main or 'radio_.begin(spi_)' not in driver:
     raise SystemExit('Dual-SPI carrier profile is not wired to the nRF24 driver')
