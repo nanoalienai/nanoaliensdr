@@ -65,12 +65,17 @@
 using namespace nexus;
 static WebServer server(80);
 #if NEXUS_ENABLE_CC1101
+static SPIClass nrfCarrierSpi(HSPI);
 static Cc1101Adapter cc1101(NEXUS_CC1101_CS,NEXUS_CC1101_GDO0,NEXUS_CC1101_GDO2);
 static bool cc1101Ready=false;
 static uint32_t cc1101RxCount=0;
 static String cc1101LastRx="No CC1101 packet received";
 #endif
+#if NEXUS_ENABLE_CC1101
+static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN, &nrfCarrierSpi);
+#else
 static Nrf24Tx nrf24(NEXUS_NRF_CE, NEXUS_NRF_CSN);
+#endif
 static IqSpectrum iqSpectrum;
 static TxPolicy txPolicy;
 static TxRuntimeGuard txRuntimeGuard;
@@ -238,9 +243,12 @@ static void handleNotFound(){server.send(404,"text/plain","NEXUS endpoint not fo
 void setup(){
   Serial.begin(115200);
 #if defined(NEXUS_SPI_SCK) && defined(NEXUS_SPI_MISO) && defined(NEXUS_SPI_MOSI)
-  SPI.begin(NEXUS_SPI_SCK,NEXUS_SPI_MISO,NEXUS_SPI_MOSI,NEXUS_NRF_CSN);
+  SPI.begin(NEXUS_SPI_SCK,NEXUS_SPI_MISO,NEXUS_SPI_MOSI,NEXUS_CC1101_CS);
 #else
   SPI.begin();
+#endif
+#if NEXUS_ENABLE_CC1101
+  nrfCarrierSpi.begin(NEXUS_NRF_SPI_SCK,NEXUS_NRF_SPI_MISO,NEXUS_NRF_SPI_MOSI,NEXUS_NRF_CSN);
 #endif
   const bool fsReady=LittleFS.begin(true);
   nrfReady=nrf24.begin();
