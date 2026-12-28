@@ -9,9 +9,9 @@ struct TxResult {
 };
 class Nrf24Tx {
  public:
-  Nrf24Tx(uint8_t ce,uint8_t csn):radio_(ce,csn){}
+  Nrf24Tx(uint8_t ce,uint8_t csn,SPIClass* spi=nullptr):radio_(ce,csn),spi_(spi){}
   bool begin() {
-    ready_=radio_.begin() && radio_.isChipConnected();
+    ready_=(spi_ ? radio_.begin(spi_) : radio_.begin()) && radio_.isChipConnected();
     if(!ready_) return false;
     radio_.setAutoAck(true);
     radio_.setRetries(5,10);
@@ -72,6 +72,7 @@ class Nrf24Tx {
   }
  private:
   RF24 radio_;
+  SPIClass* spi_=nullptr;
   bool ready_=false;
 };
 }
