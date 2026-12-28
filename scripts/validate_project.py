@@ -59,6 +59,11 @@ if 'NEXUS_NRF_SPI_SCK' not in main or 'nrfCarrierSpi.begin' not in main or 'radi
     raise SystemExit('Dual-SPI carrier profile is not wired to the nRF24 driver')
 if '/api/diagnostics/radios' not in main or 'selfTest(' not in driver:
     raise SystemExit('Live radio register diagnostics are missing')
+for field in ['txAttempts()', 'txAcknowledged()', 'txNoAck()', 'rxPackets()', 'malformedRx()', 'lastRxPipe()']:
+    if field not in driver or field not in main:
+        raise SystemExit(f'Missing nRF24 traffic diagnostic: {field}')
+if 's.nrf24.tx_no_ack' not in ui or 's.nrf24.malformed_rx' not in ui:
+    raise SystemExit('Dashboard does not expose nRF24 traffic diagnostics')
 if 'peeranttest' not in ui or "payload:'NEXUS_ANT_TEST'" not in ui:
     raise SystemExit('Explicit nRF24 peer/antenna test is missing')
 for panel in ['spectrum', 'waterfall', 'constellation']:
