@@ -51,6 +51,15 @@
   #ifndef NEXUS_NRF_CSN
     #define NEXUS_NRF_CSN 5
   #endif
+  #ifndef NEXUS_SPI_SCK
+    #define NEXUS_SPI_SCK 18
+  #endif
+  #ifndef NEXUS_SPI_MISO
+    #define NEXUS_SPI_MISO 19
+  #endif
+  #ifndef NEXUS_SPI_MOSI
+    #define NEXUS_SPI_MOSI 23
+  #endif
 #endif
 
 using namespace nexus;
@@ -86,11 +95,18 @@ static void handleStatus() {
   d["board"]["flash_bytes"]=ESP.getFlashChipSize();
   d["board"]["psram_bytes"]=ESP.getPsramSize();
   d["board"]["cpu_mhz"]=ESP.getCpuFreqMHz();
+  d["board"]["carrier_profile"]="ESP32 + nRF24L01 carrier (SPI profile)";
+  d["board"]["pin_profile"]="build-configurable; verify carrier trace routing before first power-on";
   d["mode"]="bidirectional-radio-lab";
   d["nrf24"]["detected"]=nrfReady;
   d["nrf24"]["tx_capable"]=nrfReady;
   d["nrf24"]["rx_capable"]=nrfReady;
   d["nrf24"]["scan_capable"]=nrfReady;
+  d["nrf24"]["pins"]["ce"]=NEXUS_NRF_CE;
+  d["nrf24"]["pins"]["csn"]=NEXUS_NRF_CSN;
+  d["nrf24"]["pins"]["sck"]=NEXUS_SPI_SCK;
+  d["nrf24"]["pins"]["miso"]=NEXUS_SPI_MISO;
+  d["nrf24"]["pins"]["mosi"]=NEXUS_SPI_MOSI;
   d["observatory"]["wifi_scan"]=true;
   d["observatory"]["ble_scan"]=true;
   d["iq"]["source"]="ESP32 internal RF receiver";
@@ -98,6 +114,9 @@ static void handleStatus() {
   d["iq"]["frames"]=iqSpectrum.frames();
   #if NEXUS_ENABLE_CC1101
   d["cc1101"]["detected"]=cc1101Ready;
+  d["cc1101"]["pins"]["cs"]=NEXUS_CC1101_CS;
+  d["cc1101"]["pins"]["gdo0"]=NEXUS_CC1101_GDO0;
+  d["cc1101"]["pins"]["gdo2"]=NEXUS_CC1101_GDO2;
   d["cc1101"]["rx_count"]=cc1101RxCount;
   d["cc1101"]["tx_capable"]=cc1101Ready;
   d["cc1101"]["tx_count"]=cc1101TxCount;
